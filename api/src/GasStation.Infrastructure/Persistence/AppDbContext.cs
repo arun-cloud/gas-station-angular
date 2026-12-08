@@ -23,6 +23,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Nozzle> Nozzles => Set<Nozzle>();
     public DbSet<FuelPrice> FuelPrices => Set<FuelPrice>();
     public DbSet<CalibrationRecord> CalibrationRecords => Set<CalibrationRecord>();
+    public DbSet<SaleInvoice> SaleInvoices => Set<SaleInvoice>();
+    public DbSet<SaleInvoiceLine> SaleInvoiceLines => Set<SaleInvoiceLine>();
+    public DbSet<SalePayment> SalePayments => Set<SalePayment>();
+    public DbSet<InvoiceSequence> InvoiceSequences => Set<InvoiceSequence>();
+
+    public void DiscardChanges() => ChangeTracker.Clear();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

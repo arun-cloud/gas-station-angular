@@ -18,6 +18,13 @@ public interface IAppDbContext
     DbSet<Nozzle> Nozzles { get; }
     DbSet<FuelPrice> FuelPrices { get; }
     DbSet<CalibrationRecord> CalibrationRecords { get; }
+    DbSet<SaleInvoice> SaleInvoices { get; }
+    DbSet<SaleInvoiceLine> SaleInvoiceLines { get; }
+    DbSet<SalePayment> SalePayments { get; }
+    DbSet<InvoiceSequence> InvoiceSequences { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Forget pending changes after a failed save so the operation can be retried cleanly.</summary>
+    void DiscardChanges();
 }

@@ -1,3 +1,4 @@
+using GasStation.Application.Sales;
 using GasStation.Application.Auth;
 using GasStation.Application.Common;
 using GasStation.Application.Users;
@@ -49,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserAdminService, UserAdminService>();
         services.AddScoped<IBranchAccessService, BranchAccessService>();
+        services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddScoped<DbSeeder>();
         return services;
     }
