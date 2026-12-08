@@ -1,0 +1,137 @@
+<app-page-header [title]="'users.title' | t" [subtitle]="'users.subtitle' | t">
+  <button type="button" class="btn" (click)="openNew()">{{ 'users.add' | t }}</button>
+</app-page-header>
+
+<div class="tools">
+  <div class="filters" role="group" [attr.aria-label]="'users.status' | t">
+    @for (f of filters; track f) {
+      <button type="button" class="chip" [attr.aria-pressed]="status() === f" (click)="applyFilter(f)">
+        {{ f ? (f | enumLabel: 'status') : ('users.filterAll' | t) }}
+      </button>
+    }
+  </div>
+  <label class="search">
+    <span class="visually-hidden">{{ 'common.search' | t }}</span>
+    <input class="input" type="search" [placeholder]="'common.search' | t" (change)="onSearch($any($event.target).value)" />
+  </label>
+</div>
+
+<app-state-view [status]="users.status()" [error]="users.error()" [empty]="isEmpty()" [emptyText]="'users.empty' | t" (retry)="users.reload()">
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'users.name' | t }}</th>
+          <th scope="col">{{ 'users.role' | t }}</th>
+          <th scope="col">{{ 'users.branches' | t }}</th>
+          <th scope="col">{{ 'users.status' | t }}</th>
+          <th scope="col" class="end"><span class="visually-hidden">{{ 'common.edit' | t }}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (u of users.value()?.items; track u.id) {
+          <tr>
+            <td>
+              <div class="name">{{ u.fullName }}</div>
+              <div class="sub" dir="ltr">{{ u.email }}</div>
+            </td>
+            <td>{{ u.role | enumLabel: 'role' }}</td>
+            <td>
+              @if (u.role === 'Admin') { {{ 'users.allBranches' | t }} }
+              @else { <span class="num">{{ u.branches.map(b => b.code).join(', ') || '—' }}</span> }
+            </td>
+            <td><span [class]="statusClass(u.status)">{{ u.status | enumLabel: 'status' }}</span></td>
+            <td class="end actions">
+              @switch (u.status) {
+                @case ('Pending') {
+                  <button type="button" class="btn btn--small" (click)="openEdit(u, true)">{{ 'users.approve' | t }}</button>
+                }
+                @case ('Active') {
+                  <button type="button" class="btn btn--quiet btn--small" (click)="openEdit(u)">{{ 'common.edit' | t }}</button>
+                  @if (u.id !== auth.user()?.id) {
+                    <button type="button" class="btn btn--quiet btn--small" (click)="setStatus(u, 'Disabled')">{{ 'users.disable' | t }}</button>
+                  }
+                }
+                @case ('Disabled') {
+                  <button type="button" class="btn btn--quiet btn--small" (click)="setStatus(u, 'Active')">{{ 'users.enable' | t }}</button>
+                }
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if ((users.value()?.totalPages ?? 0) > 1) {
+    <nav class="pager" aria-label="Pagination">
+      <button type="button" class="btn btn--quiet btn--small" [disabled]="page() <= 1" (click)="goTo(page() - 1)">{{ 'common.previous' | t }}</button>
+      <span>{{ 'common.pageOf' | t: { page: page(), total: users.value()!.totalPages } }}</span>
+      <button type="button" class="btn btn--quiet btn--small" [disabled]="page() >= users.value()!.totalPages" (click)="goTo(page() + 1)">{{ 'common.next' | t }}</button>
+    </nav>
+  }
+</app-state-view>
+
+<app-sheet [heading]="sheetTitle()" [open]="mode() !== null" (closed)="mode.set(null)">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate class="stack">
+    @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
+
+    @if (mode()?.kind !== 'approve') {
+      <div class="field">
+        <label for="u-name">{{ 'auth.fullName' | t }}</label>
+        <input id="u-name" class="input" formControlName="fullName" />
+        <app-field-error [control]="form.controls.fullName" [server]="serverErrors()['fullName']" />
+      </div>
+    }
+    @if (mode()?.kind === 'new') {
+      <div class="field">
+        <label for="u-email">{{ 'auth.email' | t }}</label>
+        <input id="u-email" class="input" type="email" formControlName="email" dir="ltr" />
+        <app-field-error [control]="form.controls.email" [server]="serverErrors()['email']" />
+      </div>
+      <div class="field">
+        <label for="u-pw">{{ 'auth.password' | t }}</label>
+        <input id="u-pw" class="input" type="password" formControlName="password" autocomplete="new-password" aria-describedby="u-pw-hint" />
+        <span class="hint" id="u-pw-hint">{{ 'auth.passwordRules' | t }}</span>
+        <app-field-error [control]="form.controls.password" [server]="serverErrors()['password']" />
+      </div>
+    }
+    @if (mode()?.kind !== 'approve') {
+      <div class="field">
+        <label for="u-phone">{{ 'auth.phone' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+        <input id="u-phone" class="input" type="tel" formControlName="phoneNumber" dir="ltr" />
+      </div>
+    }
+
+    <fieldset class="field">
+      <legend>{{ 'users.role' | t }}</legend>
+      <div class="radios">
+        @for (r of roles; track r) {
+          <label class="check"><input type="radio" formControlName="role" [value]="r" /> {{ r | enumLabel: 'role' }}</label>
+        }
+      </div>
+    </fieldset>
+
+    @if (form.controls.role.value !== 'Admin') {
+      <fieldset class="field">
+        <legend>{{ 'users.branches' | t }}</legend>
+        <span class="hint">{{ 'users.branchesHint' | t }}</span>
+        <div class="branch-list">
+          @for (b of branches.value()?.items; track b.id) {
+            <label class="check">
+              <input type="checkbox" [checked]="selectedBranches().has(b.id)" (change)="toggleBranch(b.id, $any($event.target).checked)" />
+              <span class="num">{{ b.code }}</span> {{ i18n.localName(b) }}
+            </label>
+          }
+        </div>
+        <app-field-error [control]="form" [server]="serverErrors()['branchIds']" />
+      </fieldset>
+    }
+
+    <div class="form-actions">
+      <button type="submit" class="btn" [disabled]="busy()">
+        {{ (mode()?.kind === 'approve' ? 'users.approve' : 'common.save') | t }}
+      </button>
+      <button type="button" class="btn btn--quiet" (click)="mode.set(null)">{{ 'common.cancel' | t }}</button>
+    </div>
+  </form>
+</app-sheet>

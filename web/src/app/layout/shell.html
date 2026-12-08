@@ -1,0 +1,51 @@
+<a class="skip" href="#main">Skip to content</a>
+<div class="frame" [class.menu-open]="menuOpen()">
+  <aside class="rail">
+    <div class="totem" aria-hidden="true">
+      <span class="totem-code num">{{ session.branch()?.code ?? '—' }}</span>
+      <span class="totem-name">{{ session.branch() ? i18n.localName(session.branch()!) : ('app.name' | t) }}</span>
+    </div>
+
+    <nav [attr.aria-label]="'nav.main' | t">
+      <ul>
+        @for (item of nav(); track item.path) {
+          <li>
+            <a [routerLink]="item.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+               ariaCurrentWhenActive="page" (click)="menuOpen.set(false)">{{ item.label | t }}</a>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <div class="rail-foot">
+      <span class="who">{{ auth.user()?.fullName }}</span>
+      <span class="role">{{ auth.role() | enumLabel: 'role' }}</span>
+      <button type="button" class="link" (click)="auth.logout()">{{ 'nav.signOut' | t }}</button>
+    </div>
+  </aside>
+
+  <div class="work">
+    <header class="bar">
+      <button type="button" class="menu btn btn--quiet btn--small" (click)="menuOpen.set(!menuOpen())"
+              [attr.aria-expanded]="menuOpen()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="visually-hidden">{{ 'nav.main' | t }}</span></button>
+
+      @if (session.branches().length > 1) {
+        <label class="branch">
+          <span>{{ 'nav.branch' | t }}</span>
+          <select class="input" [value]="session.branch()?.id" (change)="onBranchChange($event)">
+            @for (b of session.branches(); track b.id) {
+              <option [value]="b.id">{{ b.code }} · {{ i18n.localName(b) }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      <button type="button" class="btn btn--quiet btn--small lang" (click)="i18n.toggle()"
+              [attr.lang]="i18n.lang() === 'ar' ? 'en' : 'ar'">{{ 'nav.language' | t }}</button>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

@@ -1,0 +1,47 @@
+<app-page-header [title]="'dashboard.title' | t" [subtitle]="'dashboard.greeting' | t: { name: auth.user()?.fullName ?? '' }" />
+
+<section class="board" aria-label="{{ 'dashboard.businessDay' | t }}">
+  <div class="cell">
+    <span class="lbl">{{ 'dashboard.businessDay' | t }}</span>
+    <span class="val num" dir="ltr">{{ businessDay() ?? '—' }}</span>
+  </div>
+  <div class="cell">
+    <span class="lbl">{{ 'dashboard.cutoff' | t }}</span>
+    <span class="val num" dir="ltr">{{ session.settings()?.businessDayCutoff ?? '—' }}</span>
+  </div>
+  <div class="cell">
+    <span class="lbl">{{ 'dashboard.vat' | t }}</span>
+    <span class="val num" dir="ltr">{{ session.settings() ? session.settings()!.vatRate + '%' : '—' }}</span>
+  </div>
+</section>
+
+<div class="cols">
+  <section class="panel">
+    <h2>{{ 'dashboard.branches' | t }}</h2>
+    <ul class="branches">
+      @for (b of session.branches(); track b.id) {
+        <li><span class="code num">{{ b.code }}</span> {{ i18n.localName(b) }}</li>
+      } @empty {
+        <li class="muted">{{ 'branches.empty' | t }}</li>
+      }
+    </ul>
+  </section>
+
+  @if (auth.isAdmin()) {
+    <section class="panel">
+      <h2>{{ 'dashboard.pendingUsers' | t }}</h2>
+      @if (pending.status() === 'ready') {
+        @if (pending.value()?.totalCount) {
+          <p class="count num">{{ pending.value()!.totalCount }}</p>
+          <a class="btn btn--quiet" routerLink="/users" [queryParams]="{ status: 'Pending' }">{{ 'dashboard.reviewUsers' | t }}</a>
+        } @else {
+          <p class="muted">{{ 'dashboard.noPending' | t }}</p>
+        }
+      } @else if (pending.status() === 'error') {
+        <p class="muted" role="alert">{{ 'errors.load' | t }}</p>
+      } @else {
+        <p class="muted">{{ 'common.loading' | t }}</p>
+      }
+    </section>
+  }
+</div>

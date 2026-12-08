@@ -1,0 +1,75 @@
+<app-page-header [title]="'branches.title' | t" [subtitle]="'branches.subtitle' | t">
+  <button type="button" class="btn" (click)="openNew()">{{ 'branches.add' | t }}</button>
+</app-page-header>
+
+<app-state-view [status]="branches.status()" [error]="branches.error()" [empty]="isEmpty()" [emptyText]="'branches.empty' | t" (retry)="branches.reload()">
+  <button empty-action type="button" class="btn" (click)="openNew()">{{ 'branches.add' | t }}</button>
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'branches.code' | t }}</th>
+          <th scope="col">{{ 'users.name' | t }}</th>
+          <th scope="col">{{ 'branches.city' | t }}</th>
+          <th scope="col">{{ 'users.status' | t }}</th>
+          <th scope="col" class="end"><span class="visually-hidden">{{ 'common.edit' | t }}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (b of branches.value()?.items; track b.id) {
+          <tr>
+            <td><span class="code num">{{ b.code }}</span></td>
+            <td>{{ i18n.localName(b) }}</td>
+            <td>{{ b.city ?? '—' }}</td>
+            <td>
+              <span [class]="b.isActive ? 'status status--go' : 'status'">{{ (b.isActive ? 'common.active' : 'common.inactive') | t }}</span>
+            </td>
+            <td class="end actions">
+              <button type="button" class="btn btn--quiet btn--small" (click)="openEdit(b)">{{ 'common.edit' | t }}</button>
+              <button type="button" class="btn btn--quiet btn--small" (click)="setActive(b, !b.isActive)">
+                {{ (b.isActive ? 'common.deactivate' : 'common.activate') | t }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</app-state-view>
+
+<app-sheet [heading]="sheetTitle()" [open]="editing() !== null" (closed)="editing.set(null)">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate class="stack">
+    @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
+    <div class="field">
+      <label for="b-code">{{ 'branches.code' | t }}</label>
+      <input id="b-code" class="input num" formControlName="code" dir="ltr" aria-describedby="b-code-hint" />
+      <span class="hint" id="b-code-hint">{{ 'branches.codeHint' | t }}</span>
+      <app-field-error [control]="form.controls.code" [server]="serverErrors()['code']" />
+    </div>
+    <div class="field">
+      <label for="b-name">{{ 'branches.name' | t }}</label>
+      <input id="b-name" class="input" formControlName="name" dir="ltr" />
+      <app-field-error [control]="form.controls.name" [server]="serverErrors()['name']" />
+    </div>
+    <div class="field">
+      <label for="b-name-ar">{{ 'branches.nameAr' | t }}</label>
+      <input id="b-name-ar" class="input" formControlName="nameAr" dir="rtl" lang="ar" />
+    </div>
+    <div class="field">
+      <label for="b-city">{{ 'branches.city' | t }}</label>
+      <input id="b-city" class="input" formControlName="city" />
+    </div>
+    <div class="field">
+      <label for="b-address">{{ 'branches.address' | t }}</label>
+      <input id="b-address" class="input" formControlName="address" />
+    </div>
+    <div class="field">
+      <label for="b-phone">{{ 'branches.phone' | t }}</label>
+      <input id="b-phone" class="input" type="tel" formControlName="phone" dir="ltr" />
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn" [disabled]="busy()">{{ 'common.save' | t }}</button>
+      <button type="button" class="btn btn--quiet" (click)="editing.set(null)">{{ 'common.cancel' | t }}</button>
+    </div>
+  </form>
+</app-sheet>

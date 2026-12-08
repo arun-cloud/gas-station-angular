@@ -75,8 +75,18 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 
+// Behind the nginx container: trust X-Forwarded-For so rate limits apply per real client.
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+                         | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+});
+
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 
@@ -91,7 +101,11 @@ if (config.GetValue("Database:MigrateOnStartup", false) || config.GetValue("Data
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    if (config.GetValue("Database:MigrateOnStartup", false)) await db.Database.MigrateAsync();
+    if (config.GetValue("Database:MigrateOnStartup", false))
+    {
+        if (db.Database.IsSqlite()) await db.Database.EnsureCreatedAsync();
+        else await db.Database.MigrateAsync();
+    }
     if (config.GetValue("Database:SeedOnStartup", false)) await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
 }
 

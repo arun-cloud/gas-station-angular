@@ -19,9 +19,13 @@ public static class DependencyInjection
         services.AddScoped<AuditableEntityInterceptor>();
 
         var connectionString = config.GetConnectionString("Default");
+        // "SqlServer" (default, production) or "Sqlite" (quick local demo without SQL Server; schema via EnsureCreated).
+        var provider = config.GetValue("Database:Provider", "SqlServer");
         services.AddDbContext<AppDbContext>((sp, options) =>
         {
-            if (!string.IsNullOrWhiteSpace(connectionString))
+            if (string.Equals(provider, "Sqlite", StringComparison.OrdinalIgnoreCase))
+                options.UseSqlite(string.IsNullOrWhiteSpace(connectionString) ? "Data Source=gasstation-demo.db" : connectionString);
+            else if (!string.IsNullOrWhiteSpace(connectionString))
                 options.UseSqlServer(connectionString, sql => sql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName));
             options.AddInterceptors(sp.GetRequiredService<AuditableEntityInterceptor>());
         });
