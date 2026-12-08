@@ -68,6 +68,16 @@ const DATE_FORMATS = ['dd/MM/yyyy', 'yyyy-MM-dd', 'MM/dd/yyyy'] as const;
             <app-field-error [control]="form.controls.moneyDecimals" />
           </div>
           <div class="field">
+            <label for="s-tol">{{ 'settings.calTolerance' | t }}</label>
+            <input id="s-tol" class="input num" type="number" step="0.01" min="0.01" max="5" formControlName="calibrationTolerancePercent" dir="ltr" />
+            <app-field-error [control]="form.controls.calibrationTolerancePercent" [server]="serverErrors()['calibrationTolerancePercent']" />
+          </div>
+          <div class="field">
+            <label for="s-int">{{ 'settings.calInterval' | t }}</label>
+            <input id="s-int" class="input num" type="number" min="1" max="1095" formControlName="calibrationIntervalDays" dir="ltr" />
+            <app-field-error [control]="form.controls.calibrationIntervalDays" [server]="serverErrors()['calibrationIntervalDays']" />
+          </div>
+          <div class="field">
             <label for="s-vd">{{ 'settings.volumeDecimals' | t }}</label>
             <input id="s-vd" class="input num" type="number" min="0" max="4" formControlName="volumeDecimals" dir="ltr" />
             <app-field-error [control]="form.controls.volumeDecimals" />
@@ -102,6 +112,8 @@ export class GeneralSettingsPage {
     dateFormat: ['dd/MM/yyyy', Validators.required],
     moneyDecimals: [2, [Validators.required, Validators.min(0), Validators.max(4)]],
     volumeDecimals: [3, [Validators.required, Validators.min(0), Validators.max(4)]],
+    calibrationTolerancePercent: [0.5, [Validators.required, Validators.min(0.01), Validators.max(5)]],
+    calibrationIntervalDays: [180, [Validators.required, Validators.min(1), Validators.max(1095)]],
   });
 
   constructor() {

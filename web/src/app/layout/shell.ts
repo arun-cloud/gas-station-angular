@@ -14,6 +14,9 @@ interface NavItem {
 
 const NAV: readonly NavItem[] = [
   { path: '/', label: 'nav.dashboard', roles: ['Admin', 'Manager', 'Cashier'] },
+  { path: '/station', label: 'nav.station', roles: ['Admin', 'Manager', 'Cashier'] },
+  { path: '/prices', label: 'nav.prices', roles: ['Admin', 'Manager', 'Cashier'] },
+  { path: '/calibration', label: 'nav.calibration', roles: ['Admin', 'Manager'] },
   { path: '/branches', label: 'nav.branches', roles: ['Admin'] },
   { path: '/users', label: 'nav.users', roles: ['Admin'] },
   { path: '/settings', label: 'nav.settings', roles: ['Admin', 'Manager'] },

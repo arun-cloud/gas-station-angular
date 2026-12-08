@@ -20,3 +20,9 @@ Each line can be changed later; the "why" says what to weigh if you do.
 | 13 | SQLite demo mode in the API | Lets the app run without SQL Server for a quick look; tests use the same idea. Not for production. |
 | 14 | Arabic is the default UI language | Saudi users; each user can switch, and the choice is remembered per device. |
 | 15 | No UI component library | Keeps the distinct look and a small bundle (about 80 kB gzipped first load). |
+| 16 | Fuels are their own table (`FuelProducts`), not a reference list | Tanks, nozzles and prices need a real foreign key and a nozzle colour. The `FUEL_TYPE` reference list from Phase 1 was dropped. |
+| 17 | A nozzle draws from one tank; its fuel is the tank's fuel | Prevents a nozzle and its tank disagreeing about the fuel. Moving a nozzle to another tank changes its fuel. |
+| 18 | Tank `CurrentLevel` is book stock | Opening level when the tank is added, then deliveries and sales move it; dips (Phase 5) record the physical level and the gap. |
+| 19 | Prices are append-only, per branch, with `EffectiveFrom` | Sales always find the price that applied at the time. Only prices that have not started yet can be cancelled. One change can target several branches. |
+| 20 | Calibration tolerance 0.5% and interval 180 days, both editable in Settings | Common practice for retail meters. Confirm the figures with your SASO / metrology inspector. A failed test marks the nozzle overdue until a passing test is recorded. |
+| 21 | Latin digits in both languages | Matches the sign typeface and what staff type; dates and figures read the same on every screen. |

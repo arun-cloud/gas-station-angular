@@ -1,0 +1,181 @@
+@if (session.branch(); as branch) {
+  <app-page-header [title]="'station.title' | t" [subtitle]="'station.subtitle' | t: { branch: i18n.localName(branch) }" />
+
+  <section aria-labelledby="tanks-h" class="block">
+    <div class="block-head">
+      <h2 id="tanks-h">{{ 'station.tanks' | t }}</h2>
+      @if (auth.isManagerOrAdmin()) {
+        <button type="button" class="btn btn--quiet" (click)="editTank(null)">{{ 'station.addTank' | t }}</button>
+      }
+    </div>
+    <app-state-view [status]="tanks.status()" [error]="tanks.error()" [empty]="noTanks()" [emptyText]="'station.noTanks' | t" (retry)="tanks.reload()">
+      <ul class="tanks">
+        @for (t of tanks.value(); track t.id) {
+          <li class="tank" [class.low]="t.isLow">
+            <div class="tank-id">
+              <span class="tank-no num">T{{ t.number }}</span>
+              <span class="fuel"><span class="swatch" [style.background]="t.fuelProduct.colorHex" aria-hidden="true"></span>{{ fuelName(t.fuelProduct) }}</span>
+            </div>
+            <div class="gauge" role="meter" [attr.aria-valuenow]="t.fillPercent" aria-valuemin="0" aria-valuemax="100"
+                 [attr.aria-label]="tankLabel(t)">
+              <div class="fill" [style.inline-size.%]="t.fillPercent" [style.--fuel]="t.fuelProduct.colorHex"></div>
+              <div class="min" [style.inset-inline-start.%]="t.capacity ? (t.minLevel / t.capacity) * 100 : 0" aria-hidden="true"></div>
+            </div>
+            <div class="tank-fig">
+              <span class="num big">{{ t.currentLevel | litres: 0 }}</span>
+              <span class="muted">{{ 'station.of' | t }} <span class="num">{{ t.capacity | litres: 0 }}</span> {{ 'station.litres' | t }} · <span class="num">{{ t.fillPercent }}%</span></span>
+              @if (t.isLow) { <span class="status status--halt">{{ 'station.low' | t }}</span> }
+            </div>
+            @if (auth.isManagerOrAdmin()) {
+              <button type="button" class="btn btn--quiet btn--small" (click)="editTank(t)">{{ 'common.edit' | t }}</button>
+            }
+          </li>
+        }
+      </ul>
+    </app-state-view>
+  </section>
+
+  <section aria-labelledby="pumps-h" class="block">
+    <div class="block-head">
+      <h2 id="pumps-h">{{ 'station.pumps' | t }}</h2>
+      @if (auth.isManagerOrAdmin()) {
+        <button type="button" class="btn btn--quiet" (click)="editPump(null)">{{ 'station.addPump' | t }}</button>
+      }
+    </div>
+    <app-state-view [status]="pumps.status()" [error]="pumps.error()" [empty]="noPumps()" [emptyText]="'station.noPumps' | t" (retry)="pumps.reload()">
+      <div class="islands">
+        @for (p of pumps.value(); track p.id) {
+          <article class="island" [attr.data-status]="p.status" [attr.aria-labelledby]="'pump-' + p.id">
+            <header>
+              <h3 [id]="'pump-' + p.id"><span class="visually-hidden">{{ 'station.pump' | t: { n: p.number } }}</span><span class="pump-no num" aria-hidden="true">P{{ p.number }}</span></h3>
+              <label class="pump-status">
+                <span class="visually-hidden">{{ 'station.setStatus' | t }}</span>
+                <select class="input" (change)="setStatus(p, $any($event.target).value)">
+                  @for (s of statuses; track s) { <option [value]="s" [selected]="s === p.status">{{ s | enumLabel: 'pumpStatus' }}</option> }
+                </select>
+              </label>
+            </header>
+            @if (p.model || p.serialNumber) { <p class="muted small">{{ p.model }} <span class="num">{{ p.serialNumber }}</span></p> }
+            <ul class="nozzles">
+              @for (n of p.nozzles; track n.id) {
+                <li>
+                  <span class="handle" [style.background]="n.fuelProduct.colorHex" aria-hidden="true"></span>
+                  <span class="n-label">
+                    <strong>{{ 'station.nozzle' | t: { n: n.number } }}</strong>
+                    <span class="muted">{{ fuelName(n.fuelProduct) }} · {{ 'station.tank' | t: { n: n.tankNumber } }}</span>
+                  </span>
+                  <span class="meter"><span class="muted small">{{ 'station.totalizerShort' | t }}</span><span class="num">{{ n.totalizerReading | litres }}</span></span>
+                  @if (auth.isManagerOrAdmin()) {
+                    <span class="n-actions">
+                      <button type="button" class="btn btn--quiet btn--small" (click)="editNozzle(p, n)">{{ 'common.edit' | t }}</button>
+                      <button type="button" class="btn btn--quiet btn--small" (click)="removeNozzle(n)">{{ 'common.deactivate' | t }}</button>
+                    </span>
+                  }
+                </li>
+              } @empty {
+                <li class="muted">{{ 'station.noNozzles' | t }}</li>
+              }
+            </ul>
+            @if (auth.isManagerOrAdmin()) {
+              <footer>
+                <button type="button" class="btn btn--small" (click)="editNozzle(p, null)" [disabled]="!tanks.value()?.length">{{ 'station.addNozzle' | t }}</button>
+                <button type="button" class="btn btn--quiet btn--small" (click)="editPump(p)">{{ 'common.edit' | t }}</button>
+                <button type="button" class="btn btn--quiet btn--small" (click)="removePump(p)">{{ 'common.deactivate' | t }}</button>
+              </footer>
+            }
+          </article>
+        }
+      </div>
+    </app-state-view>
+  </section>
+
+  <app-sheet [heading]="sheetTitle()" [open]="editing() !== null" (closed)="editing.set(null)">
+    @switch (editing()?.kind) {
+      @case ('tank') {
+        <form [formGroup]="tankForm" (ngSubmit)="save()" novalidate class="stack">
+          @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
+          <div class="field">
+            <label for="t-no">{{ 'station.tankNumber' | t }}</label>
+            <input id="t-no" class="input num" type="number" min="1" formControlName="number" dir="ltr" />
+            <app-field-error [control]="tankForm.controls.number" [server]="serverErrors()['number']" />
+          </div>
+          <div class="field">
+            <label for="t-fuel">{{ 'station.fuel' | t }}</label>
+            <select id="t-fuel" class="input" formControlName="fuelProductId">
+              @for (f of fuels.value(); track f.id) { <option [value]="f.id">{{ fuelName(f) }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="t-cap">{{ 'station.capacity' | t }}</label>
+            <input id="t-cap" class="input num" type="number" min="1" step="1" formControlName="capacity" dir="ltr" />
+            <app-field-error [control]="tankForm.controls.capacity" [server]="serverErrors()['capacity']" />
+          </div>
+          <div class="field">
+            <label for="t-min">{{ 'station.minLevel' | t }}</label>
+            <input id="t-min" class="input num" type="number" min="0" step="1" formControlName="minLevel" dir="ltr" />
+            <app-field-error [control]="tankForm.controls.minLevel" [server]="serverErrors()['minLevel']" />
+          </div>
+          <div class="field">
+            <label for="t-open">{{ 'station.openingLevel' | t }}</label>
+            <input id="t-open" class="input num" type="number" min="0" step="0.001" formControlName="openingLevel" dir="ltr" aria-describedby="t-open-hint" />
+            <span class="hint" id="t-open-hint">{{ 'station.openingHint' | t }}</span>
+            <app-field-error [control]="tankForm.controls.openingLevel" [server]="serverErrors()['openingLevel']" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn" [disabled]="busy()">{{ 'common.save' | t }}</button>
+            <button type="button" class="btn btn--quiet" (click)="editing.set(null)">{{ 'common.cancel' | t }}</button>
+          </div>
+        </form>
+      }
+      @case ('pump') {
+        <form [formGroup]="pumpForm" (ngSubmit)="save()" novalidate class="stack">
+          @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
+          <div class="field">
+            <label for="p-no">{{ 'station.pumpNumber' | t }}</label>
+            <input id="p-no" class="input num" type="number" min="1" formControlName="number" dir="ltr" />
+            <app-field-error [control]="pumpForm.controls.number" [server]="serverErrors()['number']" />
+          </div>
+          <div class="field">
+            <label for="p-model">{{ 'station.model' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+            <input id="p-model" class="input" formControlName="model" />
+          </div>
+          <div class="field">
+            <label for="p-sn">{{ 'station.serial' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+            <input id="p-sn" class="input num" formControlName="serialNumber" dir="ltr" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn" [disabled]="busy()">{{ 'common.save' | t }}</button>
+            <button type="button" class="btn btn--quiet" (click)="editing.set(null)">{{ 'common.cancel' | t }}</button>
+          </div>
+        </form>
+      }
+      @case ('nozzle') {
+        <form [formGroup]="nozzleForm" (ngSubmit)="save()" novalidate class="stack">
+          @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
+          <div class="field">
+            <label for="n-no">{{ 'station.nozzleNumber' | t }}</label>
+            <input id="n-no" class="input num" type="number" min="1" max="12" formControlName="number" dir="ltr" />
+            <app-field-error [control]="nozzleForm.controls.number" [server]="serverErrors()['number']" />
+          </div>
+          <div class="field">
+            <label for="n-tank">{{ 'station.drawsFrom' | t }}</label>
+            <select id="n-tank" class="input" formControlName="tankId">
+              @for (t of tanks.value(); track t.id) { <option [value]="t.id">{{ tankLabel(t) }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="n-tot">{{ 'station.totalizer' | t }}</label>
+            <input id="n-tot" class="input num" type="number" min="0" step="0.001" formControlName="openingTotalizer" dir="ltr" />
+            <app-field-error [control]="nozzleForm.controls.openingTotalizer" [server]="serverErrors()['openingTotalizer']" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn" [disabled]="busy()">{{ 'common.save' | t }}</button>
+            <button type="button" class="btn btn--quiet" (click)="editing.set(null)">{{ 'common.cancel' | t }}</button>
+          </div>
+        </form>
+      }
+    }
+  </app-sheet>
+} @else {
+  <app-branch-required />
+}

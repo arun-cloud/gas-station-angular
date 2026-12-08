@@ -1,0 +1,53 @@
+.block { margin-block-end: var(--s-7); }
+.block-head { display: flex; justify-content: space-between; align-items: center; margin-block-end: var(--s-4); }
+h2 { font-size: var(--step-2); }
+.muted { color: var(--asphalt-muted); }
+.small { font-size: var(--step--1); }
+.stack { display: grid; gap: var(--s-4); }
+.hint { color: var(--asphalt-muted); font-size: var(--step--1); }
+.alert { padding: var(--s-3) var(--s-4); border-radius: var(--radius-control); background: var(--halt-soft); color: var(--halt); }
+
+/* Tanks: one ruled row each, like a wet-stock sheet, with a gauge. */
+.tanks { list-style: none; margin: 0; padding: 0; background: var(--lane); border: 1px solid var(--kerb); border-radius: var(--radius-panel); }
+.tank {
+  display: grid; grid-template-columns: 11rem minmax(8rem, 1fr) 15rem auto; align-items: center; gap: var(--s-5);
+  padding: var(--s-4) var(--s-5);
+  & + & { border-block-start: 1px solid var(--concrete); }
+}
+.tank-id { display: grid; gap: 2px; }
+.tank-no { font-size: var(--step-2); font-weight: 600; color: var(--canopy); line-height: 1; }
+.fuel { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--step--1); }
+.swatch { width: 0.75rem; height: 0.75rem; border-radius: 2px; }
+.gauge { position: relative; height: 1.25rem; background: var(--concrete); border-radius: 2px; overflow: hidden; }
+.fill { height: 100%; background: var(--canopy); border-inline-end: 4px solid var(--fuel); }
+.low .fill { background: var(--halt); }
+.min { position: absolute; inset-block: 0; width: 2px; background: var(--asphalt); opacity: 0.55; }
+.tank-fig { display: grid; gap: 2px; justify-items: start; }
+.big { font-size: var(--step-2); font-weight: 600; line-height: 1; }
+
+/* Pumps drawn as forecourt islands. */
+.islands { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); }
+.island {
+  background: var(--lane); border: 1px solid var(--kerb); border-radius: var(--radius-panel);
+  border-block-start: 6px solid var(--canopy);
+  padding: var(--s-4) var(--s-5);
+  &[data-status='Maintenance'] { border-block-start-color: var(--amber); }
+  &[data-status='Offline'] { border-block-start-color: var(--halt); }
+  header { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); }
+  footer { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-block-start: var(--s-4); }
+}
+.pump-no { font-size: var(--step-3); font-weight: 600; color: var(--canopy); line-height: 1; }
+.pump-status select { min-height: 2.25rem; width: auto; }
+.nozzles { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-2);
+  li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s-3); padding-block: var(--s-2); border-block-start: 1px solid var(--concrete); }
+}
+.handle { width: 0.6rem; height: 2rem; border-radius: 2px; }
+.n-label { display: grid; font-size: var(--step--1); strong { font-size: var(--step-0); font-weight: 500; } }
+.meter { display: grid; justify-items: end; }
+.n-actions { grid-column: 2 / -1; display: flex; gap: var(--s-2); }
+
+@media (max-width: 64rem) {
+  .tank { grid-template-columns: 1fr auto; }
+  .gauge { grid-column: 1 / -1; grid-row: 2; }
+  .tank-fig { grid-column: 1; }
+}

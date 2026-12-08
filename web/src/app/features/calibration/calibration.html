@@ -1,0 +1,137 @@
+@if (session.branch(); as branch) {
+  <app-page-header [title]="'cal.title' | t" [subtitle]="'cal.subtitle' | t: { branch: i18n.localName(branch), tol: tolerance() }">
+    @if (auth.isManagerOrAdmin()) {
+      <button type="button" class="btn" (click)="record(null)" [disabled]="!due.value()?.length">{{ 'cal.record' | t }}</button>
+    }
+  </app-page-header>
+
+  <section aria-labelledby="due-h" class="block">
+    <h2 id="due-h">{{ 'cal.due' | t }}</h2>
+    <app-state-view [status]="due.status()" [error]="due.error()" [empty]="noNozzles()" [emptyText]="'cal.noNozzles' | t" (retry)="due.reload()">
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'cal.nozzle' | t }}</th>
+              <th scope="col">{{ 'station.fuel' | t }}</th>
+              <th scope="col">{{ 'cal.last' | t }}</th>
+              <th scope="col">{{ 'cal.nextDue' | t }}</th>
+              <th scope="col">{{ 'users.status' | t }}</th>
+              <th scope="col" class="end"><span class="visually-hidden">{{ 'cal.record' | t }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of due.value(); track d.nozzleId) {
+              <tr>
+                <td class="num strong">P{{ d.dispenserNumber }} · N{{ d.nozzleNumber }}</td>
+                <td><span class="swatch" [style.background]="d.fuelProduct.colorHex" aria-hidden="true"></span>{{ i18n.localName(d.fuelProduct) }}</td>
+                <td class="num">{{ d.lastCalibratedAt | dt }} @if (d.lastResult) { · {{ d.lastResult | enumLabel: 'calResult' }} }</td>
+                <td class="num">{{ d.nextDueOn | d }}</td>
+                <td><span [class]="stateClass(d.state)">{{ d.state | enumLabel: 'calState' }}</span></td>
+                <td class="end">
+                  @if (auth.isManagerOrAdmin()) {
+                    <button type="button" class="btn btn--quiet btn--small" (click)="record(d.nozzleId)">{{ 'cal.record' | t }}</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-state-view>
+  </section>
+
+  <section aria-labelledby="hist-h" class="block">
+    <h2 id="hist-h">{{ 'cal.history' | t }}</h2>
+    <app-state-view [status]="history.status()" [error]="history.error()" [empty]="noHistory()" [emptyText]="'cal.noHistory' | t" (retry)="history.reload()">
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'cal.when' | t }}</th>
+              <th scope="col">{{ 'cal.nozzle' | t }}</th>
+              <th scope="col" class="end">{{ 'cal.meter' | t }}</th>
+              <th scope="col" class="end">{{ 'cal.measured' | t }}</th>
+              <th scope="col" class="end">{{ 'cal.variance' | t }}</th>
+              <th scope="col">{{ 'cal.result' | t }}</th>
+              <th scope="col">{{ 'cal.by' | t }}</th>
+              <th scope="col">{{ 'cal.cert' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of history.value()?.items; track c.id) {
+              <tr>
+                <td class="num">{{ c.calibratedAt | dt }}</td>
+                <td class="num">P{{ c.dispenserNumber }} · N{{ c.nozzleNumber }}</td>
+                <td class="end num">{{ c.meterVolume | litres }}</td>
+                <td class="end num">{{ c.measuredVolume | litres }}</td>
+                <td class="end num" dir="ltr">{{ c.variancePercent > 0 ? '+' : '' }}{{ c.variancePercent }}%</td>
+                <td><span [class]="c.result === 'Pass' ? 'status status--go' : 'status status--halt'">{{ c.result | enumLabel: 'calResult' }}</span></td>
+                <td>{{ c.performedBy ?? '—' }}</td>
+                <td class="num">{{ c.certificateNumber ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-state-view>
+  </section>
+
+  <app-sheet [heading]="'cal.record' | t" [open]="open()" (closed)="open.set(false)">
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate class="stack">
+      @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
+      <div class="field">
+        <label for="c-noz">{{ 'cal.nozzle' | t }}</label>
+        <select id="c-noz" class="input" formControlName="nozzleId">
+          @for (d of due.value(); track d.nozzleId) {
+            <option [value]="d.nozzleId">P{{ d.dispenserNumber }} · N{{ d.nozzleNumber }} · {{ i18n.localName(d.fuelProduct) }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="c-at">{{ 'cal.when' | t }}</label>
+        <input id="c-at" class="input num" type="datetime-local" formControlName="calibratedAt" dir="ltr" />
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="c-meter">{{ 'cal.meter' | t }}</label>
+          <input id="c-meter" class="input num" type="number" step="0.001" min="0.001" formControlName="meterVolume" dir="ltr" />
+          <app-field-error [control]="form.controls.meterVolume" [server]="serverErrors()['meterVolume']" />
+        </div>
+        <div class="field">
+          <label for="c-meas">{{ 'cal.measured' | t }}</label>
+          <input id="c-meas" class="input num" type="number" step="0.001" min="0.001" formControlName="measuredVolume" dir="ltr" />
+          <app-field-error [control]="form.controls.measuredVolume" [server]="serverErrors()['measuredVolume']" />
+        </div>
+      </div>
+      @if (preview(); as p) {
+        <p [class]="p.pass ? 'verdict status status--go' : 'verdict status status--halt'" aria-live="polite">
+          {{ 'cal.preview' | t: { v: p.variance, r: (p.pass ? 'calResult.Pass' : 'calResult.Fail') | t } }}
+        </p>
+      }
+      <div class="field">
+        <label for="c-by">{{ 'cal.by' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+        <input id="c-by" class="input" formControlName="performedBy" />
+      </div>
+      <div class="field">
+        <label for="c-cert">{{ 'cal.cert' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+        <input id="c-cert" class="input num" formControlName="certificateNumber" dir="ltr" />
+      </div>
+      <div class="field">
+        <label for="c-next">{{ 'cal.nextDue' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+        <input id="c-next" class="input num" type="date" formControlName="nextDueOn" dir="ltr" aria-describedby="c-next-hint" />
+        <span class="hint" id="c-next-hint">{{ 'cal.nextDueHint' | t }}</span>
+      </div>
+      <div class="field">
+        <label for="c-notes">{{ 'cal.notes' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+        <textarea id="c-notes" class="input" rows="2" formControlName="notes"></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn" [disabled]="busy()">{{ 'common.save' | t }}</button>
+        <button type="button" class="btn btn--quiet" (click)="open.set(false)">{{ 'common.cancel' | t }}</button>
+      </div>
+    </form>
+  </app-sheet>
+} @else {
+  <app-branch-required />
+}

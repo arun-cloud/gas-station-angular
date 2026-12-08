@@ -10,6 +10,7 @@ interface Section { path: string; label: TranslationKey; hint: TranslationKey; a
 const SECTIONS: readonly Section[] = [
   { path: 'company', label: 'settings.company', hint: 'settings.companyHint', adminOnly: false },
   { path: 'general', label: 'settings.general', hint: 'settings.generalHint', adminOnly: false },
+  { path: 'fuels', label: 'settings.fuels', hint: 'settings.fuelsHint', adminOnly: false },
   { path: 'lists', label: 'settings.reference', hint: 'settings.referenceHint', adminOnly: false },
 ];
 

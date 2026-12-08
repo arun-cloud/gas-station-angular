@@ -93,6 +93,8 @@ export interface CompanySettings {
   dateFormat: string;
   moneyDecimals: number;
   volumeDecimals: number;
+  calibrationTolerancePercent: number;
+  calibrationIntervalDays: number;
   updatedAt: string;
 }
 
@@ -125,4 +127,103 @@ export interface ApiProblem {
   title: string;
   code?: string;
   errors?: Record<string, string[]>;
+}
+
+// ---------- Phase 2: equipment, prices, calibration ----------
+
+export interface FuelProduct {
+  id: string;
+  code: string;
+  name: string;
+  nameAr: string | null;
+  colorHex: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface Tank {
+  id: string;
+  branchId: string;
+  number: number;
+  fuelProduct: FuelProduct;
+  capacity: number;
+  minLevel: number;
+  currentLevel: number;
+  fillPercent: number;
+  isLow: boolean;
+  isActive: boolean;
+  updatedAt: string;
+}
+
+export type DispenserStatus = 'Idle' | 'InUse' | 'Maintenance' | 'Offline';
+
+export interface Nozzle {
+  id: string;
+  dispenserId: string;
+  number: number;
+  tankId: string;
+  tankNumber: number;
+  fuelProduct: FuelProduct;
+  totalizerReading: number;
+  isActive: boolean;
+}
+
+export interface Dispenser {
+  id: string;
+  branchId: string;
+  number: number;
+  model: string | null;
+  serialNumber: string | null;
+  status: DispenserStatus;
+  isActive: boolean;
+  nozzles: Nozzle[];
+}
+
+export interface FuelPrice {
+  id: string;
+  branchId: string;
+  fuelProductId: string;
+  pricePerLitre: number;
+  effectiveFrom: string;
+  note: string | null;
+  isScheduled: boolean;
+  createdAt: string;
+}
+
+export interface PriceBoardRow {
+  fuelProduct: FuelProduct;
+  current: FuelPrice | null;
+  next: FuelPrice | null;
+}
+
+export type CalibrationResult = 'Pass' | 'Fail';
+export type CalibrationDueState = 'Never' | 'Overdue' | 'DueSoon' | 'Ok';
+
+export interface Calibration {
+  id: string;
+  nozzleId: string;
+  dispenserNumber: number;
+  nozzleNumber: number;
+  fuelProduct: FuelProduct;
+  calibratedAt: string;
+  meterVolume: number;
+  measuredVolume: number;
+  variancePercent: number;
+  tolerancePercent: number;
+  result: CalibrationResult;
+  performedBy: string | null;
+  certificateNumber: string | null;
+  nextDueOn: string | null;
+  notes: string | null;
+}
+
+export interface CalibrationDue {
+  nozzleId: string;
+  dispenserNumber: number;
+  nozzleNumber: number;
+  fuelProduct: FuelProduct;
+  lastCalibratedAt: string | null;
+  lastResult: CalibrationResult | null;
+  nextDueOn: string | null;
+  state: CalibrationDueState;
 }

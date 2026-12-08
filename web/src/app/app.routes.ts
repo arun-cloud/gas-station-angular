@@ -10,6 +10,9 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
     children: [
       { path: '', loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard) },
+      { path: 'station', loadComponent: () => import('./features/station/station').then((m) => m.Station) },
+      { path: 'prices', loadComponent: () => import('./features/prices/prices').then((m) => m.Prices) },
+      { path: 'calibration', loadComponent: () => import('./features/calibration/calibration').then((m) => m.CalibrationPage) },
       {
         path: 'branches',
         canActivate: [roleGuard('Admin')],
@@ -28,6 +31,7 @@ export const routes: Routes = [
           { path: '', pathMatch: 'full', redirectTo: 'company' },
           { path: 'company', loadComponent: () => import('./features/settings/company-settings').then((m) => m.CompanySettingsPage) },
           { path: 'general', loadComponent: () => import('./features/settings/general-settings').then((m) => m.GeneralSettingsPage) },
+          { path: 'fuels', loadComponent: () => import('./features/settings/fuels').then((m) => m.FuelsPage) },
           { path: 'lists', loadComponent: () => import('./features/settings/reference-data').then((m) => m.ReferenceDataPage) },
         ],
       },

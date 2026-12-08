@@ -1,0 +1,137 @@
+@if (session.branch(); as branch) {
+  <app-page-header [title]="'prices.title' | t" [subtitle]="'prices.subtitle' | t: { branch: i18n.localName(branch) }">
+    @if (auth.isManagerOrAdmin()) {
+      <button type="button" class="btn" (click)="openFor(null)" [disabled]="!board.value()?.length">{{ 'prices.set' | t }}</button>
+    }
+  </app-page-header>
+
+  <app-state-view [status]="board.status()" [error]="board.error()" (retry)="board.reload()">
+    <!-- The price totem: the same sign drivers see from the road. -->
+    <section class="totem" [attr.aria-label]="'prices.title' | t">
+      @for (row of board.value(); track row.fuelProduct.id) {
+        <div class="grade" [style.--fuel]="row.fuelProduct.colorHex">
+          <span class="grade-name">{{ fuelName(row.fuelProduct) }}</span>
+          @if (row.current) {
+            <span class="price num" dir="ltr">{{ row.current.pricePerLitre | money: 2 }}</span>
+            <span class="unit">{{ session.settings()?.currency }} {{ 'prices.perLitre' | t }}</span>
+          } @else {
+            <span class="price none">{{ 'prices.noPrice' | t }}</span>
+          }
+          @if (row.next; as nx) {
+            <span class="next">{{ 'prices.from' | t }} <bdi class="num">{{ nx.effectiveFrom | dt }}</bdi>: <bdi class="num">{{ nx.pricePerLitre | money: 2 }}</bdi></span>
+          }
+          @if (auth.isManagerOrAdmin()) {
+            <button type="button" class="change" (click)="openFor(row)">{{ 'prices.set' | t }}<span class="visually-hidden"> {{ fuelName(row.fuelProduct) }}</span></button>
+          }
+        </div>
+      }
+    </section>
+    <p class="vat muted">{{ (session.settings()?.pricesIncludeVat ? 'prices.vatIncluded' : 'prices.vatExcluded') | t }} ({{ session.settings()?.vatRate }}%)</p>
+  </app-state-view>
+
+  <section class="history" aria-labelledby="hist-h">
+    <div class="hist-head">
+      <h2 id="hist-h">{{ 'prices.history' | t }}</h2>
+      <label class="filter">
+        <span class="visually-hidden">{{ 'station.fuel' | t }}</span>
+        <select class="input" [value]="historyFuel()" (change)="historyFuel.set($any($event.target).value)">
+          <option value="">{{ 'users.filterAll' | t }}</option>
+          @for (row of board.value(); track row.fuelProduct.id) { <option [value]="row.fuelProduct.id">{{ fuelName(row.fuelProduct) }}</option> }
+        </select>
+      </label>
+    </div>
+    <app-state-view [status]="history.status()" [error]="history.error()" [empty]="noHistory()" [emptyText]="'prices.noHistory' | t" (retry)="history.reload()">
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'prices.startsAt' | t }}</th>
+              <th scope="col">{{ 'station.fuel' | t }}</th>
+              <th scope="col" class="end">{{ 'prices.price' | t }}</th>
+              <th scope="col">{{ 'users.status' | t }}</th>
+              <th scope="col">{{ 'prices.note' | t }}</th>
+              <th scope="col" class="end"><span class="visually-hidden">{{ 'common.edit' | t }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of history.value()?.items; track p.id) {
+              <tr>
+                <td class="num">{{ p.effectiveFrom | dt }}</td>
+                <td>{{ fuelName(fuelsById().get(p.fuelProductId)) }}</td>
+                <td class="end num">{{ p.pricePerLitre | money: 3 }}</td>
+                <td>
+                  @switch (stateOf(p)) {
+                    @case ('scheduled') { <span class="status status--wait">{{ 'prices.scheduled' | t }}</span> }
+                    @case ('inForce') { <span class="status status--go">{{ 'prices.inForce' | t }}</span> }
+                    @default { <span class="status">{{ 'prices.replaced' | t }}</span> }
+                  }
+                </td>
+                <td>{{ p.note ?? '' }}</td>
+                <td class="end">
+                  @if (p.isScheduled && auth.isManagerOrAdmin()) {
+                    <button type="button" class="btn btn--quiet btn--small" (click)="cancelScheduled(p)">{{ 'prices.cancel' | t }}</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-state-view>
+  </section>
+
+  <app-sheet [heading]="'prices.set' | t" [open]="open()" (closed)="open.set(false)">
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate class="stack">
+      @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
+      <div class="field">
+        <label for="pr-fuel">{{ 'station.fuel' | t }}</label>
+        <select id="pr-fuel" class="input" formControlName="fuelProductId">
+          @for (row of board.value(); track row.fuelProduct.id) { <option [value]="row.fuelProduct.id">{{ fuelName(row.fuelProduct) }}</option> }
+        </select>
+      </div>
+      <div class="field">
+        <label for="pr-price">{{ 'prices.price' | t }} ({{ session.settings()?.currency }})</label>
+        <input id="pr-price" class="input num price-input" type="number" step="0.001" min="0.001" formControlName="pricePerLitre" dir="ltr" />
+        <app-field-error [control]="form.controls.pricePerLitre" [server]="serverErrors()['pricePerLitre']" />
+      </div>
+      <fieldset class="field">
+        <legend>{{ 'prices.startsAt' | t }}</legend>
+        <div class="radios">
+          <label class="check"><input type="radio" formControlName="startMode" value="now" /> {{ 'prices.startNow' | t }}</label>
+          <label class="check"><input type="radio" formControlName="startMode" value="later" /> {{ 'prices.startLater' | t }}</label>
+        </div>
+      </fieldset>
+      @if (form.controls.startMode.value === 'later') {
+        <div class="field">
+          <label for="pr-when">{{ 'prices.when' | t }}</label>
+          <input id="pr-when" class="input num" type="datetime-local" formControlName="effectiveFrom" dir="ltr" />
+          <app-field-error [control]="form.controls.effectiveFrom" [server]="serverErrors()['effectiveFrom']" />
+        </div>
+      }
+      @if (session.branches().length > 1) {
+        <fieldset class="field">
+          <legend>{{ 'prices.branches' | t }}</legend>
+          <div class="branch-list">
+            @for (b of session.branches(); track b.id) {
+              <label class="check">
+                <input type="checkbox" [checked]="branchIds().has(b.id)" (change)="toggleBranch(b.id, $any($event.target).checked)" />
+                <span class="num">{{ b.code }}</span> {{ i18n.localName(b) }}
+              </label>
+            }
+          </div>
+          <app-field-error [control]="form" [server]="serverErrors()['branchIds']" />
+        </fieldset>
+      }
+      <div class="field">
+        <label for="pr-note">{{ 'prices.note' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+        <input id="pr-note" class="input" formControlName="note" />
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn" [disabled]="busy() || branchIds().size === 0">{{ 'common.save' | t }}</button>
+        <button type="button" class="btn btn--quiet" (click)="open.set(false)">{{ 'common.cancel' | t }}</button>
+      </div>
+    </form>
+  </app-sheet>
+} @else {
+  <app-branch-required />
+}

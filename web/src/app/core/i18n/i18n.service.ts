@@ -63,7 +63,7 @@ export class TranslatePipe implements PipeTransform {
 @Pipe({ name: 'enumLabel', pure: false })
 export class EnumLabelPipe implements PipeTransform {
   private readonly i18n = inject(I18nService);
-  transform(value: string | null | undefined, prefix: 'role' | 'status'): string {
+  transform(value: string | null | undefined, prefix: 'role' | 'status' | 'pumpStatus' | 'calResult' | 'calState'): string {
     if (!value) return '';
     const key = `${prefix}.${value}`;
     return key in en ? this.i18n.t(key as TranslationKey) : value;
