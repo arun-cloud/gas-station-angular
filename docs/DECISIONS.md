@@ -26,3 +26,13 @@ Each line can be changed later; the "why" says what to weigh if you do.
 | 19 | Prices are append-only, per branch, with `EffectiveFrom` | Sales always find the price that applied at the time. Only prices that have not started yet can be cancelled. One change can target several branches. |
 | 20 | Calibration tolerance 0.5% and interval 180 days, both editable in Settings | Common practice for retail meters. Confirm the figures with your SASO / metrology inspector. A failed test marks the nozzle overdue until a passing test is recorded. |
 | 21 | Latin digits in both languages | Matches the sign typeface and what staff type; dates and figures read the same on every screen. |
+| 22 | Sales are entered in the app, one invoice per sale | Loyverse was dropped. A cashier picks pump and fuel, enters money or litres, and records the sale. The API accepts up to 10 lines per invoice; the till screen uses one (one car, one nozzle). |
+| 23 | Retrying "record sale" never duplicates it | The browser sends a `clientReference` (UUID) per draft; `(BranchId, ClientReference)` is unique and a repeat returns the first invoice. |
+| 24 | Invoice numbers `BRANCHCODE-YEAR-000001`, per branch and business-day year | Gap-free sequence row per branch and year with an optimistic concurrency token; two tills retry rather than share a number. |
+| 25 | "Fill 50 SAR" charges exactly 50.00 | When the customer gives an amount, the total is the amount and litres are derived (3 decimals). When they ask for litres, the total is litres × price. VAT is split out of the total at the company rate. |
+| 26 | Totals and VAT are stored on the invoice | Later price or VAT changes never alter issued invoices. |
+| 27 | Voids keep the invoice, mark it Voided with a reason, and return the litres to the tank | Manager or Admin only. Voided invoices are excluded from takings but counted separately. A ZATCA credit note flow is Phase 8. |
+| 28 | Invoice kind: simplified (B2C) by default, standard tax invoice when a buyer VAT number is given | Matches ZATCA. Buyer VAT number must be 15 digits starting and ending with 3; a business name is then required. |
+| 29 | ZATCA phase 1 QR (TLV: seller, VAT no., time, total, VAT) on every receipt | Phase 2 e-invoicing (XML, signing, clearance) is covered in Phase 8. |
+| 30 | Tank book stock may go negative | A sale is never blocked by stale stock figures; dips in Phase 5 reconcile the difference. Pumps under maintenance or offline cannot sell. |
+| 31 | Receipts are always bilingual (Arabic first), 80 mm thermal layout | Saudi invoices must carry Arabic; English helps expatriate drivers. Printing hides the app chrome. |

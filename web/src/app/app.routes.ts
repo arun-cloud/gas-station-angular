@@ -10,6 +10,9 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
     children: [
       { path: '', loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard) },
+      { path: 'sales', loadComponent: () => import('./features/sales/sales-list').then((m) => m.SalesList) },
+      { path: 'sales/new', loadComponent: () => import('./features/sales/new-sale').then((m) => m.NewSale) },
+      { path: 'sales/:id', loadComponent: () => import('./features/sales/invoice').then((m) => m.Invoice) },
       { path: 'station', loadComponent: () => import('./features/station/station').then((m) => m.Station) },
       { path: 'prices', loadComponent: () => import('./features/prices/prices').then((m) => m.Prices) },
       { path: 'calibration', loadComponent: () => import('./features/calibration/calibration').then((m) => m.CalibrationPage) },

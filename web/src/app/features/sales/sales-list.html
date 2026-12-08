@@ -1,0 +1,112 @@
+@if (session.branch(); as branch) {
+  <app-page-header [title]="'sales.listTitle' | t" [subtitle]="'sales.listSubtitle' | t: { branch: i18n.localName(branch) }">
+    <a class="btn" routerLink="/sales/new">{{ 'sales.newTitle' | t }}</a>
+  </app-page-header>
+
+  <form class="filters" (submit)="$event.preventDefault()" role="search">
+    <div class="field">
+      <label for="f-from">{{ 'sales.from' | t }}</label>
+      <input id="f-from" class="input num" type="date" dir="ltr" [value]="range().from" (change)="set(from, $any($event.target).value)" />
+    </div>
+    <div class="field">
+      <label for="f-to">{{ 'sales.to' | t }}</label>
+      <input id="f-to" class="input num" type="date" dir="ltr" [value]="range().to" (change)="set(to, $any($event.target).value)" />
+    </div>
+    <div class="field">
+      <label for="f-status">{{ 'users.status' | t }}</label>
+      <select id="f-status" class="input" (change)="set(status, $any($event.target).value)">
+        <option value="">{{ 'users.filterAll' | t }}</option>
+        <option value="Completed">{{ 'invoiceStatus.Completed' | t }}</option>
+        <option value="Voided">{{ 'invoiceStatus.Voided' | t }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-method">{{ 'sales.paidBy' | t }}</label>
+      <select id="f-method" class="input" (change)="set(method, $any($event.target).value)">
+        <option value="">{{ 'users.filterAll' | t }}</option>
+        @for (m of methods.value(); track m.id) { <option [value]="m.code">{{ i18n.localName(m) }}</option> }
+      </select>
+    </div>
+    <div class="field grow">
+      <label for="f-search">{{ 'common.search' | t }}</label>
+      <input id="f-search" class="input" type="search" [placeholder]="'sales.searchHint' | t" (change)="set(search, $any($event.target).value)" />
+    </div>
+  </form>
+
+  <!-- Day board: the takings for the range, read like the end-of-day ticket. -->
+  @if (summary.value(); as s) {
+    <section class="takings" [attr.aria-label]="'sales.takings' | t">
+      <div class="take take--main">
+        <span class="lbl">{{ 'sales.takings' | t }} <small>{{ session.settings()?.currency }}</small></span>
+        <span class="fig num" dir="ltr">{{ s.totals.total | money: 2 }}</span>
+      </div>
+      <div class="take">
+        <span class="lbl">{{ 'sales.litres' | t }}</span>
+        <span class="fig num" dir="ltr">{{ s.totals.litres | litres: 0 }}</span>
+      </div>
+      <div class="take">
+        <span class="lbl">{{ 'sales.vat' | t }}</span>
+        <span class="fig num" dir="ltr">{{ s.totals.vat | money: 2 }}</span>
+      </div>
+      <div class="take">
+        <span class="lbl">{{ 'sales.count' | t }}</span>
+        <span class="fig num" dir="ltr">{{ s.totals.count }}</span>
+        @if (s.voided) { <span class="sub">{{ 'sales.voidedCount' | t: { n: s.voided } }}</span> }
+      </div>
+      @if (s.byPayment.length) {
+        <ul class="split-list">
+          @for (p of s.byPayment; track p.method) {
+            <li><span>{{ methodNames(p.method) }}</span> <bdi class="num">{{ p.amount | money: 2 }}</bdi></li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  <app-state-view [status]="list.status()" [error]="list.error()" [empty]="empty()" [emptyText]="'sales.empty' | t" (retry)="list.reload()">
+    <div class="table-wrap">
+      <table class="data">
+        <caption class="visually-hidden">{{ 'sales.listTitle' | t }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'sales.invoiceNo' | t }}</th>
+            <th scope="col">{{ 'sales.time' | t }}</th>
+            <th scope="col">{{ 'station.fuel' | t }}</th>
+            <th scope="col" class="end">{{ 'sales.litres' | t }}</th>
+            <th scope="col" class="end">{{ 'sales.total' | t }}</th>
+            <th scope="col">{{ 'sales.paidBy' | t }}</th>
+            <th scope="col">{{ 'sales.cashier' | t }}</th>
+            <th scope="col">{{ 'users.status' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of list.value()?.items; track s.id) {
+            <tr [class.voided]="s.status === 'Voided'">
+              <td><a class="num" [routerLink]="['/sales', s.id]">{{ s.number }}</a>
+                @if (s.kind === 'Standard') { <span class="tag">{{ 'invoiceKind.Standard' | t }}</span> }</td>
+              <td class="num">{{ s.issuedAt | dt }}</td>
+              <td>{{ fuelNames(s.fuels) }}</td>
+              <td class="end num">{{ s.litres | litres: 3 }}</td>
+              <td class="end num">{{ s.grandTotal | money: 2 }}</td>
+              <td>{{ methodNames(s.paymentMethods) }}</td>
+              <td>{{ s.cashierName }}</td>
+              <td>
+                @if (s.status === 'Voided') { <span class="status status--halt">{{ 'invoiceStatus.Voided' | t }}</span> }
+                @else { <span class="status status--go">{{ 'invoiceStatus.Completed' | t }}</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if ((list.value()?.totalPages ?? 0) > 1) {
+      <nav class="pager" [attr.aria-label]="'common.pagination' | t">
+        <button type="button" class="btn btn--quiet btn--small" [disabled]="page() <= 1" (click)="page.set(page() - 1)">{{ 'common.previous' | t }}</button>
+        <span>{{ 'common.pageOf' | t: { page: page(), total: list.value()!.totalPages } }}</span>
+        <button type="button" class="btn btn--quiet btn--small" [disabled]="page() >= list.value()!.totalPages" (click)="page.set(page() + 1)">{{ 'common.next' | t }}</button>
+      </nav>
+    }
+  </app-state-view>
+} @else {
+  <app-branch-required />
+}

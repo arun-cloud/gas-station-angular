@@ -1,0 +1,30 @@
+.filters {
+  display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; margin-block-end: var(--s-5);
+  .field { min-inline-size: 9.5rem; }
+  .grow { flex: 1 1 14rem; }
+}
+
+/* The takings strip: dark like the price totem so the money reads first. */
+.takings {
+  display: flex; flex-wrap: wrap; align-items: stretch; margin-block-end: var(--s-5);
+  background: var(--canopy-strong); color: var(--canopy-soft); border-radius: var(--radius-panel); overflow: hidden;
+}
+.take {
+  display: grid; align-content: start; gap: var(--s-1); padding: var(--s-4) var(--s-5);
+  & + & { border-inline-start: 1px solid rgb(255 255 255 / 0.08); }
+}
+.take--main .fig { color: var(--amber); font-size: clamp(2.2rem, 4vw, 3rem); text-shadow: 0 0 14px rgb(242 169 0 / 0.3); }
+.lbl { font-size: var(--step--1); small { opacity: 0.85; } }
+.fig { font-family: var(--font-sign); font-weight: 600; font-size: var(--step-3); line-height: 1; color: var(--lane); }
+.sub { font-size: var(--step--1); color: #f6c9c5; }
+.split-list {
+  list-style: none; margin: 0; padding: var(--s-4) var(--s-5); display: grid; gap: var(--s-1); align-content: center;
+  margin-inline-start: auto; font-size: var(--step--1); border-inline-start: 1px solid rgb(255 255 255 / 0.08);
+  li { display: flex; justify-content: space-between; gap: var(--s-5); }
+  bdi { color: var(--lane); }
+}
+
+.tag { margin-inline-start: var(--s-2); font-size: var(--step--1); padding: 0 var(--s-2); border: 1px solid var(--kerb); border-radius: 2px; color: var(--asphalt-muted); }
+tr.voided td { color: var(--asphalt-muted); }
+tr.voided td.num { text-decoration: line-through; }
+.pager { display: flex; align-items: center; justify-content: end; gap: var(--s-3); margin-block-start: var(--s-4); }

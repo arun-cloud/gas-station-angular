@@ -36,6 +36,9 @@
               "@fontsource/barlow-condensed/500.css",
               "@fontsource/barlow-condensed/600.css",
               "src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "qrcode"
             ]
           },
           "configurations": {

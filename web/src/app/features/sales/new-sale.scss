@@ -1,0 +1,96 @@
+/* The till: choices on the start side, the pump face and payment on the end side. */
+.till { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: var(--s-6); align-items: start; }
+.steps { display: grid; gap: var(--s-6); }
+.stack { display: grid; gap: var(--s-4); }
+.hint { color: var(--asphalt-muted); font-size: var(--step--1); }
+.alert { padding: var(--s-3) var(--s-4); border-radius: var(--radius-control); background: var(--halt-soft); color: var(--halt); }
+fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+legend { font-weight: 600; margin-block-end: var(--s-3); padding: 0; }
+
+/* Pumps: square lane markers with the grades they carry. */
+.pumps { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.pump {
+  min-inline-size: 5.5rem; block-size: 5.5rem; padding-inline: var(--s-3); display: grid; place-items: center; align-content: center; gap: var(--s-2);
+  font: inherit; cursor: pointer; color: var(--canopy);
+  background: var(--lane); border: 2px solid var(--kerb); border-radius: var(--radius-panel);
+  &:hover:not(:disabled) { border-color: var(--canopy); }
+  &.on { background: var(--canopy); color: var(--lane); border-color: var(--canopy); }
+  &:disabled { cursor: not-allowed; color: var(--asphalt-muted); background: repeating-linear-gradient(135deg, var(--lane) 0 8px, var(--concrete) 8px 16px); }
+}
+.pump-no { font-family: var(--font-sign); font-size: 2.4rem; font-weight: 600; line-height: 1; }
+.pump-grades { display: flex; gap: 3px; i { inline-size: 0.9rem; block-size: 0.3rem; border-radius: 1px; } }
+.pump-state { font-size: var(--step--1); }
+
+/* Grades: the nozzle handles, coloured like the hose labels. */
+.grades { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--s-3); }
+.grade {
+  display: grid; gap: 2px; justify-items: start; text-align: start; padding: var(--s-3) var(--s-4);
+  font: inherit; color: var(--asphalt); cursor: pointer;
+  background: var(--lane); border: 2px solid var(--kerb); border-inline-start: 0.6rem solid var(--fuel); border-radius: var(--radius-control);
+  &:hover:not(:disabled) { border-color: var(--canopy); border-inline-start-color: var(--fuel); }
+  &.on { border-color: var(--canopy); border-inline-start-color: var(--fuel); box-shadow: inset 0 0 0 1px var(--canopy); }
+  &:disabled { cursor: not-allowed; opacity: 0.6; }
+}
+.grade-name { font-weight: 600; }
+.grade-meta { font-size: var(--step--1); color: var(--asphalt-muted); }
+.grade-price { font-family: var(--font-sign); font-size: var(--step-2); font-weight: 600; line-height: 1; color: var(--canopy); }
+
+/* Amount or litres. */
+.seg {
+  display: inline-flex; border: 1px solid var(--kerb); border-radius: var(--radius-control); overflow: hidden; margin-block-end: var(--s-3);
+  button {
+    min-block-size: 2.75rem; padding: 0 var(--s-5); font: inherit; cursor: pointer; border: 0; background: var(--lane); color: var(--asphalt);
+    & + button { border-inline-start: 1px solid var(--kerb); }
+    &.on { background: var(--canopy); color: var(--lane); }
+  }
+}
+.entry {
+  display: flex; align-items: center; gap: var(--s-3); max-inline-size: 22rem;
+  .input { font-family: var(--font-sign); font-size: 2.2rem; font-weight: 600; min-block-size: 4rem; text-align: end; }
+}
+.entry-unit { font-weight: 600; color: var(--asphalt-muted); min-inline-size: 3rem; }
+.presets { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-block-start: var(--s-3); .btn { min-inline-size: 3.5rem; font-size: var(--step-0); } }
+
+/* The counter column. */
+.counter { position: sticky; inset-block-start: var(--s-5); display: grid; gap: var(--s-4); }
+
+/* The pump face: dark housing, amber segment readouts. */
+.face {
+  background: var(--canopy-strong); color: var(--canopy-soft); border-radius: var(--radius-panel);
+  padding: var(--s-4) var(--s-5) var(--s-3); border-block-end: 6px solid var(--amber);
+}
+.row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3);
+  padding-block: var(--s-2);
+  & + & { border-block-start: 1px solid rgb(255 255 255 / 0.08); }
+}
+.lbl { font-size: var(--step--1); small { opacity: 0.85; } }
+.lcd {
+  font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--amber);
+  font-size: clamp(2.2rem, 3.4vw, 3rem); text-shadow: 0 0 14px rgb(242 169 0 / 0.35);
+}
+.row--small .lcd { font-size: var(--step-3); }
+.vat-line { font-size: var(--step--1); text-align: end; padding-block-start: var(--s-1); }
+
+.pay { display: grid; gap: var(--s-3); }
+.methods { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.method {
+  display: flex; align-items: center; gap: var(--s-2); min-block-size: 2.75rem; padding: 0 var(--s-3); cursor: pointer;
+  background: var(--lane); border: 2px solid var(--kerb); border-radius: var(--radius-control);
+  input { accent-color: var(--canopy); inline-size: 1.1rem; block-size: 1.1rem; }
+  &.on { border-color: var(--canopy); }
+  &:focus-within { outline: 3px solid var(--amber); outline-offset: 1px; }
+}
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.check { display: flex; align-items: center; gap: var(--s-2); min-block-size: 2.75rem; cursor: pointer; input { inline-size: 1.1rem; block-size: 1.1rem; accent-color: var(--canopy); } }
+.record { min-block-size: 3.5rem; font-size: var(--step-1); inline-size: 100%; }
+
+/* Result sheet. */
+.done-total { font-family: var(--font-sign); font-size: 3rem; font-weight: 600; color: var(--canopy); line-height: 1; small { font-size: var(--step-0); color: var(--asphalt-muted); } }
+.done-meta { display: grid; gap: var(--s-2); margin: 0; div { display: flex; justify-content: space-between; gap: var(--s-3); } dt { color: var(--asphalt-muted); } dd { margin: 0; font-weight: 500; } }
+.form-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+
+@media (max-width: 64rem) {
+  .till { grid-template-columns: 1fr; }
+  .counter { position: static; }
+}

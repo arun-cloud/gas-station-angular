@@ -1,0 +1,159 @@
+@if (session.branch(); as branch) {
+  <app-page-header [title]="'sales.newTitle' | t" [subtitle]="'sales.newSubtitle' | t: { branch: i18n.localName(branch) }">
+    <a class="btn btn--quiet" routerLink="/sales">{{ 'sales.listTitle' | t }}</a>
+  </app-page-header>
+
+  <app-state-view [status]="pumps.status()" [error]="pumps.error()" [empty]="noPumps()" [emptyText]="'sales.noPumps' | t" (retry)="pumps.reload()">
+    <div class="till">
+      <div class="steps">
+        <fieldset class="step">
+          <legend>{{ 'sales.pickPump' | t }}</legend>
+          <div class="pumps">
+            @for (p of sellable(); track p.id) {
+              @let stopped = p.status === 'Maintenance' || p.status === 'Offline';
+              <button type="button" class="pump" [class.on]="p.id === pumpId()" [attr.aria-pressed]="p.id === pumpId()" [disabled]="stopped" (click)="pickPump(p)">
+                <span class="pump-no num">{{ p.number }}</span>
+                <span class="pump-grades" aria-hidden="true">
+                  @for (n of p.nozzles; track n.id) { @if (n.isActive) { <i [style.background]="n.fuelProduct.colorHex"></i> } }
+                </span>
+                @if (stopped) { <span class="pump-state">{{ p.status | enumLabel: 'pumpStatus' }}</span> }
+                <span class="visually-hidden">{{ 'sales.pump' | t }} {{ p.number }}</span>
+              </button>
+            }
+          </div>
+        </fieldset>
+
+        @if (pump(); as p) {
+          <fieldset class="step">
+            <legend>{{ 'sales.pickGrade' | t }}</legend>
+            <div class="grades">
+              @for (n of p.nozzles; track n.id) {
+                @if (n.isActive) {
+                  <button type="button" class="grade" [style.--fuel]="n.fuelProduct.colorHex" [class.on]="n.id === nozzleId()"
+                    [attr.aria-pressed]="n.id === nozzleId()" [disabled]="priceOf(n) === null" (click)="pickNozzle(n)">
+                    <span class="grade-name">{{ i18n.localName(n.fuelProduct) }}</span>
+                    <span class="grade-meta">{{ 'sales.nozzle' | t }} <bdi class="num">{{ n.number }}</bdi></span>
+                    @if (priceOf(n); as pr) {
+                      <span class="grade-price num" dir="ltr">{{ pr | money: 2 }}</span>
+                    } @else {
+                      <span class="grade-meta">{{ 'prices.noPrice' | t }}</span>
+                    }
+                  </button>
+                }
+              }
+            </div>
+          </fieldset>
+        }
+
+        @if (nozzle()) {
+          <fieldset class="step">
+            <legend>{{ 'sales.howMuch' | t }}</legend>
+            <div class="seg" role="group" [attr.aria-label]="'sales.howMuch' | t">
+              <button type="button" [class.on]="mode() === 'amount'" [attr.aria-pressed]="mode() === 'amount'" (click)="setMode('amount')">{{ 'sales.byAmount' | t }}</button>
+              <button type="button" [class.on]="mode() === 'litres'" [attr.aria-pressed]="mode() === 'litres'" (click)="setMode('litres')">{{ 'sales.byLitres' | t }}</button>
+            </div>
+            <label class="entry">
+              <span class="visually-hidden">{{ (mode() === 'amount' ? 'sales.byAmount' : 'sales.byLitres') | t }}</span>
+              <input class="input num" inputmode="decimal" autocomplete="off" dir="ltr" [value]="entry()" (input)="onEntry($any($event.target).value)"
+                [attr.aria-describedby]="formError() ? 'sale-err' : null" />
+              <span class="entry-unit">{{ mode() === 'amount' ? session.settings()?.currency : ('sales.litresUnit' | t) }}</span>
+            </label>
+            <div class="presets">
+              @for (v of presets; track v) {
+                <button type="button" class="btn btn--quiet btn--small num" (click)="preset(v)">{{ v }}</button>
+              }
+            </div>
+          </fieldset>
+        }
+      </div>
+
+      <aside class="counter" [attr.aria-label]="'sales.readout' | t">
+        <!-- The pump face: the same three rows the customer reads on the dispenser. -->
+        <div class="face" aria-live="polite">
+          <div class="row">
+            <span class="lbl">{{ 'sales.sale' | t }} <small>{{ session.settings()?.currency }}</small></span>
+            <span class="lcd num" dir="ltr">{{ preview() ? (preview()!.total | money: 2) : '0.00' }}</span>
+          </div>
+          <div class="row">
+            <span class="lbl">{{ 'sales.litres' | t }}</span>
+            <span class="lcd num" dir="ltr">{{ preview() ? (preview()!.litres | litres: 3) : '0.000' }}</span>
+          </div>
+          <div class="row row--small">
+            <span class="lbl">{{ 'sales.pricePerLitre' | t }}</span>
+            <span class="lcd num" dir="ltr">{{ price() !== null ? (price()! | money: 2) : '—' }}</span>
+          </div>
+          <p class="vat-line num">{{ 'sales.vatIncl' | t }} <bdi>{{ preview() ? (preview()!.vat | money: 2) : '0.00' }}</bdi></p>
+        </div>
+
+        <fieldset class="pay">
+          <legend>{{ 'sales.paidBy' | t }}</legend>
+          <div class="methods">
+            @for (m of methods.value(); track m.id) {
+              <label class="method" [class.on]="method() === m.code">
+                <input type="radio" name="method" [value]="m.code" [checked]="method() === m.code" (change)="method.set(m.code)" />
+                {{ i18n.localName(m) }}
+              </label>
+            }
+          </div>
+          <label class="check"><input type="checkbox" [checked]="split()" (change)="split.set($any($event.target).checked)" /> {{ 'sales.splitPayment' | t }}</label>
+          @if (split()) {
+            <div class="split">
+              <div class="field">
+                <label for="split-a">{{ methodName(method()) }}</label>
+                <input id="split-a" class="input num" inputmode="decimal" dir="ltr" [value]="splitAmount()" (input)="splitAmount.set($any($event.target).value)" />
+              </div>
+              <div class="field">
+                <label for="split-b">{{ 'sales.rest' | t }}</label>
+                <select id="split-b" class="input" [value]="splitMethod()" (change)="splitMethod.set($any($event.target).value)">
+                  @for (m of methods.value(); track m.id) { <option [value]="m.code" [selected]="m.code === splitMethod()">{{ i18n.localName(m) }}</option> }
+                </select>
+                <span class="hint num">{{ splitRest() | money: 2 }} {{ session.settings()?.currency }}</span>
+              </div>
+            </div>
+          }
+        </fieldset>
+
+        <label class="check"><input type="checkbox" [checked]="taxInvoice()" (change)="taxInvoice.set($any($event.target).checked)" /> {{ 'sales.taxInvoice' | t }}</label>
+        @if (taxInvoice()) {
+          <div class="stack" [formGroup]="customer">
+            <div class="field">
+              <label for="c-name">{{ 'sales.customerName' | t }}</label>
+              <input id="c-name" class="input" formControlName="name" autocomplete="organization" />
+              <app-field-error [control]="customer.controls.name" [server]="serverErrors()['customerName']" />
+            </div>
+            <div class="field">
+              <label for="c-vat">{{ 'sales.customerVat' | t }}</label>
+              <input id="c-vat" class="input num" formControlName="vatNumber" inputmode="numeric" dir="ltr" maxlength="15" />
+              <span class="hint">{{ 'sales.vatHint' | t }}</span>
+              <app-field-error [control]="customer.controls.vatNumber" [server]="serverErrors()['customerVatNumber']" />
+            </div>
+          </div>
+        }
+
+        @if (formError()) { <p id="sale-err" class="alert" role="alert">{{ formError() }}</p> }
+        <button type="button" class="btn record" [disabled]="!canRecord()" (click)="record()">
+          {{ (busy() ? 'common.saving' : 'sales.record') | t }}
+        </button>
+      </aside>
+    </div>
+  </app-state-view>
+
+  <app-sheet [heading]="'sales.recorded' | t" [open]="!!done()" (closed)="next()">
+    @if (done(); as s) {
+      <div class="stack">
+        <p class="done-total num" dir="ltr">{{ s.grandTotal | money: 2 }} <small>{{ session.settings()?.currency }}</small></p>
+        <dl class="done-meta">
+          <div><dt>{{ 'sales.invoiceNo' | t }}</dt><dd class="num">{{ s.number }}</dd></div>
+          <div><dt>{{ 'sales.litres' | t }}</dt><dd class="num">{{ s.lines[0].quantity | litres: 3 }}</dd></div>
+          <div><dt>{{ 'sales.kind' | t }}</dt><dd>{{ s.kind | enumLabel: 'invoiceKind' }}</dd></div>
+        </dl>
+        <div class="form-actions">
+          <button type="button" class="btn" (click)="next()">{{ 'sales.nextCar' | t }}</button>
+          <a class="btn btn--quiet" [routerLink]="['/sales', s.id]">{{ 'sales.viewReceipt' | t }}</a>
+        </div>
+      </div>
+    }
+  </app-sheet>
+} @else {
+  <app-branch-required />
+}

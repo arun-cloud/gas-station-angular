@@ -1,0 +1,93 @@
+<app-page-header [title]="'sales.invoiceTitle' | t" [subtitle]="sale.value()?.number ?? ''">
+  <a class="btn btn--quiet" routerLink="/sales">{{ 'common.back' | t }}</a>
+  @if (sale.value(); as s) {
+    <button type="button" class="btn btn--quiet" (click)="print()">{{ 'sales.print' | t }}</button>
+    @if (s.status === 'Completed' && auth.isManagerOrAdmin()) {
+      <button type="button" class="btn btn--danger" (click)="openVoid()">{{ 'sales.void' | t }}</button>
+    }
+  }
+</app-page-header>
+
+<app-state-view [status]="sale.status()" [error]="sale.error()" (retry)="sale.reload()">
+  @if (sale.value(); as s) {
+    @if (s.status === 'Voided') {
+      <p class="alert void-note" role="status">
+        {{ 'sales.voidedOn' | t }} <bdi class="num">{{ s.voidedAt | dt }}</bdi>. {{ s.voidReason }}
+      </p>
+    }
+
+    <!-- Thermal-roll layout: 80 mm wide on paper, centred on screen. Always bilingual. -->
+    <article class="roll" [class.is-void]="s.status === 'Voided'" lang="ar" dir="rtl">
+      <header class="seller">
+        <strong class="seller-name">{{ s.seller.nameAr ?? s.seller.name }}</strong>
+        @if (s.seller.nameAr) { <span lang="en" dir="ltr">{{ s.seller.name }}</span> }
+        <span>{{ s.seller.branchNameAr ?? s.seller.branchName }}</span>
+        @if (s.seller.address) { <span>{{ s.seller.address }}</span> }
+        <span><app-bi k="receipt.vatNo" />: <bdi class="num">{{ s.seller.vatNumber }}</bdi></span>
+      </header>
+
+      <h2 class="doc-title"><app-bi [k]="title()" /></h2>
+      @if (s.status === 'Voided') { <p class="stamp"><app-bi k="receipt.voided" /></p> }
+
+      <dl class="meta">
+        <div><dt><app-bi k="receipt.number" /></dt><dd class="num" dir="ltr">{{ s.number }}</dd></div>
+        <div><dt><app-bi k="receipt.date" /></dt><dd class="num" dir="ltr">{{ printedTime(s.issuedAt) }}</dd></div>
+        <div><dt><app-bi k="receipt.cashier" /></dt><dd>{{ s.cashierName }}</dd></div>
+        @if (s.customerName) { <div><dt><app-bi k="receipt.customer" /></dt><dd>{{ s.customerName }}</dd></div> }
+        @if (s.customerVatNumber) { <div><dt><app-bi k="receipt.customerVat" /></dt><dd class="num" dir="ltr">{{ s.customerVatNumber }}</dd></div> }
+      </dl>
+
+      <table class="items">
+        <thead>
+          <tr>
+            <th scope="col"><app-bi k="receipt.item" /></th>
+            <th scope="col" class="end"><app-bi k="receipt.qty" /></th>
+            <th scope="col" class="end"><app-bi k="receipt.price" /></th>
+            <th scope="col" class="end"><app-bi k="receipt.amount" /></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of s.lines; track l.lineNo) {
+            <tr>
+              <td>{{ l.description }}<br /><small><app-bi k="receipt.pump" />&nbsp;<bdi class="num">{{ l.dispenserNumber }}/{{ l.nozzleNumber }}</bdi></small></td>
+              <td class="end num" dir="ltr">{{ l.quantity | litres: 3 }}</td>
+              <td class="end num" dir="ltr">{{ l.unitPrice | money: 2 }}</td>
+              <td class="end num" dir="ltr">{{ l.lineTotal | money: 2 }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <dl class="totals">
+        <div><dt><app-bi k="receipt.net" /></dt><dd class="num" dir="ltr">{{ s.netTotal | money: 2 }}</dd></div>
+        <div><dt><app-bi k="receipt.vat" />&nbsp;<bdi class="num">{{ s.vatRate }}%</bdi></dt><dd class="num" dir="ltr">{{ s.vatTotal | money: 2 }}</dd></div>
+        <div class="grand"><dt><app-bi k="receipt.total" /></dt><dd class="num" dir="ltr">{{ s.grandTotal | money: 2 }} {{ session.settings()?.currency }}</dd></div>
+      </dl>
+
+      <dl class="paid">
+        @for (p of s.payments; track $index) {
+          <div><dt>{{ methodLabel(p.method) }}</dt><dd class="num" dir="ltr">{{ p.amount | money: 2 }}</dd></div>
+        }
+      </dl>
+
+      <div class="qr"><app-qr-code [value]="s.qrCode" [label]="'receipt.qr' | t" /></div>
+      <p class="thanks"><app-bi k="receipt.thanks" /></p>
+    </article>
+
+    <app-sheet [heading]="'sales.void' | t" [open]="voiding()" (closed)="voiding.set(false)">
+      <form [formGroup]="form" (ngSubmit)="confirmVoid(s)" novalidate class="stack">
+        <p>{{ 'sales.voidExplain' | t }}</p>
+        @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
+        <div class="field">
+          <label for="v-reason">{{ 'sales.voidReason' | t }}</label>
+          <textarea id="v-reason" class="input" rows="3" formControlName="reason"></textarea>
+          <app-field-error [control]="form.controls.reason" />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn--danger" [disabled]="busy()">{{ 'sales.void' | t }}</button>
+          <button type="button" class="btn btn--quiet" (click)="voiding.set(false)">{{ 'common.cancel' | t }}</button>
+        </div>
+      </form>
+    </app-sheet>
+  }
+</app-state-view>

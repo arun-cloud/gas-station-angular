@@ -40,6 +40,11 @@ export class I18nService {
     return text;
   }
 
+  /** A phrase in a fixed language, for documents that must be bilingual (tax invoices). */
+  tIn(lang: Lang, key: TranslationKey): string {
+    return dictionaries[lang][key] ?? key;
+  }
+
   /** Picks the Arabic name when the UI is Arabic and one exists. */
   localName(item: { name: string; nameAr: string | null }): string {
     return this.lang() === 'ar' && item.nameAr ? item.nameAr : item.name;
@@ -63,7 +68,7 @@ export class TranslatePipe implements PipeTransform {
 @Pipe({ name: 'enumLabel', pure: false })
 export class EnumLabelPipe implements PipeTransform {
   private readonly i18n = inject(I18nService);
-  transform(value: string | null | undefined, prefix: 'role' | 'status' | 'pumpStatus' | 'calResult' | 'calState'): string {
+  transform(value: string | null | undefined, prefix: 'role' | 'status' | 'pumpStatus' | 'calResult' | 'calState' | 'invoiceKind' | 'invoiceStatus'): string {
     if (!value) return '';
     const key = `${prefix}.${value}`;
     return key in en ? this.i18n.t(key as TranslationKey) : value;

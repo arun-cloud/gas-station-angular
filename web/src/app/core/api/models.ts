@@ -227,3 +227,116 @@ export interface CalibrationDue {
   nextDueOn: string | null;
   state: CalibrationDueState;
 }
+
+// ---------- Phase 3: sales and invoices ----------
+
+export type InvoiceStatus = 'Completed' | 'Voided';
+export type InvoiceKind = 'Simplified' | 'Standard';
+
+export interface SaleLineRequest {
+  nozzleId: string;
+  quantity: number | null;
+  amount: number | null;
+}
+
+export interface SalePaymentRequest {
+  method: string;
+  amount: number;
+  reference: string | null;
+}
+
+export interface CreateSale {
+  branchId: string;
+  clientReference: string;
+  lines: SaleLineRequest[];
+  payments: SalePaymentRequest[];
+  customerName: string | null;
+  customerVatNumber: string | null;
+}
+
+export interface SaleLine {
+  lineNo: number;
+  nozzleId: string;
+  dispenserNumber: number;
+  nozzleNumber: number;
+  fuelProductId: string;
+  fuelCode: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  netAmount: number;
+  vatAmount: number;
+  lineTotal: number;
+}
+
+export interface SalePayment {
+  method: string;
+  amount: number;
+  reference: string | null;
+}
+
+export interface Seller {
+  name: string;
+  nameAr: string | null;
+  vatNumber: string;
+  address: string | null;
+  branchName: string;
+  branchNameAr: string | null;
+}
+
+export interface Sale {
+  id: string;
+  branchId: string;
+  branchCode: string;
+  number: string;
+  issuedAt: string;
+  businessDay: string;
+  kind: InvoiceKind;
+  status: InvoiceStatus;
+  cashierId: string;
+  cashierName: string;
+  customerName: string | null;
+  customerVatNumber: string | null;
+  vatRate: number;
+  pricesIncludeVat: boolean;
+  netTotal: number;
+  vatTotal: number;
+  grandTotal: number;
+  voidedAt: string | null;
+  voidReason: string | null;
+  lines: SaleLine[];
+  payments: SalePayment[];
+  seller: Seller;
+  qrCode: string;
+}
+
+export interface SaleListItem {
+  id: string;
+  number: string;
+  issuedAt: string;
+  businessDay: string;
+  kind: InvoiceKind;
+  status: InvoiceStatus;
+  cashierName: string;
+  fuels: string;
+  litres: number;
+  grandTotal: number;
+  paymentMethods: string;
+}
+
+export interface SalesTotals {
+  count: number;
+  litres: number;
+  net: number;
+  vat: number;
+  total: number;
+}
+
+export interface SalesSummary {
+  from: string;
+  to: string;
+  totals: SalesTotals;
+  byFuel: { fuelProductId: string; fuelCode: string; litres: number; total: number }[];
+  byPayment: { method: string; amount: number }[];
+  voided: number;
+}

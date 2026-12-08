@@ -159,3 +159,9 @@ table.data td.end, table.data th.end { text-align: end; }
 }
 
 .icon { width: 1.25em; height: 1.25em; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Printing: only the document on the page, never the app chrome. */
+@media print {
+  .rail, .bar, .skip, app-page-header, app-toast { display: none !important; }
+  html, body, .frame, .work, main { background: #fff !important; display: block !important; padding: 0 !important; margin: 0 !important; }
+}

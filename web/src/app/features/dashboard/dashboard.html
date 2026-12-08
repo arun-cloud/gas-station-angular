@@ -15,6 +15,41 @@
   </div>
 </section>
 
+@if (session.branch()) {
+  <section class="today" aria-labelledby="today-h">
+    <div class="today-head">
+      <h2 id="today-h">{{ 'dashboard.today' | t }}</h2>
+      <a class="btn" routerLink="/sales/new">{{ 'dashboard.newSale' | t }}</a>
+    </div>
+    @if (today.status() === 'ready' && today.value(); as s) {
+      <div class="today-figs">
+        <a class="fig-cell" routerLink="/sales">
+          <span class="lbl">{{ 'sales.takings' | t }} <small>{{ session.settings()?.currency }}</small></span>
+          <span class="fig fig--main num" dir="ltr">{{ s.totals.total | money: 2 }}</span>
+        </a>
+        <div class="fig-cell">
+          <span class="lbl">{{ 'sales.litres' | t }}</span>
+          <span class="fig num" dir="ltr">{{ s.totals.litres | litres: 0 }}</span>
+        </div>
+        <div class="fig-cell">
+          <span class="lbl">{{ 'sales.count' | t }}</span>
+          <span class="fig num" dir="ltr">{{ s.totals.count }}</span>
+        </div>
+        @for (f of s.byFuel; track f.fuelProductId) {
+          <div class="fig-cell">
+            <span class="lbl">{{ fuelName(f.fuelCode) }} <small>{{ 'sales.litresUnit' | t }}</small></span>
+            <span class="fig num" dir="ltr">{{ f.litres | litres: 0 }}</span>
+          </div>
+        }
+      </div>
+    } @else if (today.status() === 'error') {
+      <p class="muted" role="alert">{{ 'errors.load' | t }}</p>
+    } @else {
+      <p class="muted">{{ 'common.loading' | t }}</p>
+    }
+  </section>
+}
+
 <div class="cols">
   <section class="panel">
     <h2>{{ 'dashboard.branches' | t }}</h2>
