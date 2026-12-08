@@ -12,16 +12,49 @@ interface NavItem {
   roles: readonly UserRole[];
 }
 
-const NAV: readonly NavItem[] = [
-  { path: '/', label: 'nav.dashboard', roles: ['Admin', 'Manager', 'Cashier'] },
-  { path: '/sales/new', label: 'nav.newSale', roles: ['Admin', 'Manager', 'Cashier'] },
-  { path: '/sales', label: 'nav.sales', roles: ['Admin', 'Manager', 'Cashier'] },
-  { path: '/station', label: 'nav.station', roles: ['Admin', 'Manager', 'Cashier'] },
-  { path: '/prices', label: 'nav.prices', roles: ['Admin', 'Manager', 'Cashier'] },
-  { path: '/calibration', label: 'nav.calibration', roles: ['Admin', 'Manager'] },
-  { path: '/branches', label: 'nav.branches', roles: ['Admin'] },
-  { path: '/users', label: 'nav.users', roles: ['Admin'] },
-  { path: '/settings', label: 'nav.settings', roles: ['Admin', 'Manager'] },
+interface NavGroup {
+  label: TranslationKey;
+  items: readonly NavItem[];
+}
+
+const ALL: readonly UserRole[] = ['Admin', 'Manager', 'Cashier'];
+const MANAGERS: readonly UserRole[] = ['Admin', 'Manager'];
+const ADMIN: readonly UserRole[] = ['Admin'];
+
+/** Navigation grouped by where the work happens: at the pumps, around the station, in the office, in admin. */
+const NAV: readonly NavGroup[] = [
+  {
+    label: 'nav.groupPumps',
+    items: [
+      { path: '/', label: 'nav.dashboard', roles: ALL },
+      { path: '/shift', label: 'nav.shift', roles: ALL },
+      { path: '/sales/new', label: 'nav.newSale', roles: ALL },
+      { path: '/sales', label: 'nav.sales', roles: ALL },
+    ],
+  },
+  {
+    label: 'nav.groupStation',
+    items: [
+      { path: '/station', label: 'nav.station', roles: ALL },
+      { path: '/prices', label: 'nav.prices', roles: ALL },
+      { path: '/maintenance', label: 'nav.maintenance', roles: ALL },
+      { path: '/calibration', label: 'nav.calibration', roles: MANAGERS },
+    ],
+  },
+  {
+    label: 'nav.groupOffice',
+    items: [
+      { path: '/cash', label: 'nav.cash', roles: MANAGERS },
+    ],
+  },
+  {
+    label: 'nav.groupAdmin',
+    items: [
+      { path: '/branches', label: 'nav.branches', roles: ADMIN },
+      { path: '/users', label: 'nav.users', roles: ADMIN },
+      { path: '/settings', label: 'nav.settings', roles: MANAGERS },
+    ],
+  },
 ];
 
 @Component({
@@ -37,7 +70,8 @@ export class Shell {
   protected readonly session = inject(SessionStore);
   protected readonly menuOpen = signal(false);
 
-  protected readonly nav = computed(() => NAV.filter((n) => this.auth.hasRole(n.roles)));
+  protected readonly nav = computed(() =>
+    NAV.map((g) => ({ label: g.label, items: g.items.filter((n) => this.auth.hasRole(n.roles)) })).filter((g) => g.items.length > 0));
 
   protected onBranchChange(event: Event): void {
     this.session.selectBranch((event.target as HTMLSelectElement).value);

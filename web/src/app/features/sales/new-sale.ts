@@ -15,6 +15,7 @@ import { Sheet } from '../../shared/ui/sheet';
 import { StateView } from '../../shared/ui/state-view';
 import { SalesApi } from './sales-api';
 import { previewSale } from './sale-math';
+import { ShiftApi } from '../shift/shift-api';
 
 type Mode = 'amount' | 'litres';
 
@@ -39,6 +40,11 @@ export class NewSale {
   protected readonly pumps = loadableFor(this.branchId, (id) => this.api.get<Dispenser[]>('/api/dispensers', { branchId: id }));
   protected readonly board = loadableFor(this.branchId, (id) => this.api.get<PriceBoardRow[]>('/api/fuel-prices/board', { branchId: id }));
   protected readonly methods = loadable(() => this.sales.paymentMethods());
+  private readonly shiftApi = inject(ShiftApi);
+  protected readonly shift = loadableFor(this.branchId, (id) => this.shiftApi.current(id));
+  /** True when the company requires a shift and none is open: the till cannot record. */
+  protected readonly blockedByShift = computed(() =>
+    !!this.session.settings()?.requireOpenShiftForSales && this.shift.status() === 'ready' && !this.shift.value());
 
   protected readonly sellable = computed(() =>
     (this.pumps.value() ?? []).filter((p) => p.isActive && p.nozzles.some((n) => n.isActive)));
@@ -87,7 +93,7 @@ export class NewSale {
     return Math.round((total - first) * 100) / 100;
   });
   protected readonly canRecord = computed(() =>
-    !!this.nozzle() && !!this.preview() && !this.busy()
+    !!this.nozzle() && !!this.preview() && !this.busy() && !this.blockedByShift()
     && (!this.split() || (this.splitRest() > 0 && (Number(this.splitAmount()) || 0) > 0 && this.splitMethod() !== this.method())));
 
   protected priceOf(n: Nozzle): number | null {

@@ -16,7 +16,7 @@ public sealed class AuthController(IAuthService auth) : ControllerBase
     [HttpPost("login"), AllowAnonymous, EnableRateLimiting("auth")]
     public Task<AuthResponse> Login(LoginRequest request, CancellationToken ct) => auth.LoginAsync(request, ct);
 
-    [HttpPost("refresh"), AllowAnonymous, EnableRateLimiting("auth")]
+    [HttpPost("refresh"), AllowAnonymous, EnableRateLimiting("refresh")]
     public Task<AuthResponse> Refresh(RefreshRequest request, CancellationToken ct) => auth.RefreshAsync(request, ct);
 
     [HttpPost("logout"), AllowAnonymous]

@@ -78,6 +78,13 @@ const DATE_FORMATS = ['dd/MM/yyyy', 'yyyy-MM-dd', 'MM/dd/yyyy'] as const;
             <app-field-error [control]="form.controls.calibrationIntervalDays" [server]="serverErrors()['calibrationIntervalDays']" />
           </div>
           <div class="field">
+            <label for="s-cvt">{{ 'settings.cashTolerance' | t }} ({{ form.controls.currency.value }})</label>
+            <input id="s-cvt" class="input num" type="number" step="0.01" min="0" formControlName="cashVarianceTolerance" dir="ltr" aria-describedby="s-cvt-h" />
+            <span id="s-cvt-h" class="hint">{{ 'settings.cashToleranceHint' | t }}</span>
+            <app-field-error [control]="form.controls.cashVarianceTolerance" [server]="serverErrors()['cashVarianceTolerance']" />
+          </div>
+          <label class="check"><input type="checkbox" formControlName="requireOpenShiftForSales" /> {{ 'settings.requireShift' | t }}</label>
+          <div class="field">
             <label for="s-vd">{{ 'settings.volumeDecimals' | t }}</label>
             <input id="s-vd" class="input num" type="number" min="0" max="4" formControlName="volumeDecimals" dir="ltr" />
             <app-field-error [control]="form.controls.volumeDecimals" />
@@ -114,6 +121,8 @@ export class GeneralSettingsPage {
     volumeDecimals: [3, [Validators.required, Validators.min(0), Validators.max(4)]],
     calibrationTolerancePercent: [0.5, [Validators.required, Validators.min(0.01), Validators.max(5)]],
     calibrationIntervalDays: [180, [Validators.required, Validators.min(1), Validators.max(1095)]],
+    requireOpenShiftForSales: [true],
+    cashVarianceTolerance: [5, [Validators.required, Validators.min(0), Validators.max(10000)]],
   });
 
   constructor() {

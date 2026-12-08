@@ -1,0 +1,35 @@
+.stack { display: grid; gap: var(--s-4); }
+.hint, .muted { color: var(--asphalt-muted); }
+.hint, .small { font-size: var(--step--1); }
+.alert { padding: var(--s-3) var(--s-4); border-radius: var(--radius-control); background: var(--halt-soft); color: var(--halt); }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { font-weight: 500; font-size: var(--step--1); margin-block-end: var(--s-2); }
+.radios { display: flex; flex-wrap: wrap; gap: var(--s-5); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.form-actions { display: flex; gap: var(--s-3); }
+
+.tabs {
+  display: inline-flex; border: 1px solid var(--kerb); border-radius: var(--radius-control); overflow: hidden; margin-block-end: var(--s-4);
+  button { min-block-size: 2.75rem; padding: 0 var(--s-4); font: inherit; border: 0; background: var(--lane); color: var(--asphalt); cursor: pointer;
+    & + button { border-inline-start: 1px solid var(--kerb); } &.on { background: var(--canopy); color: var(--lane); } }
+}
+
+/* Each fault is a job ticket; the start edge carries the severity like a hazard tag. */
+.faults { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.fault {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-5); padding: var(--s-4) var(--s-5);
+  background: var(--lane); border: 1px solid var(--kerb); border-inline-start: 6px solid var(--kerb); border-radius: var(--radius-panel);
+  &[data-sev='High'] { border-inline-start-color: var(--halt); }
+  &[data-sev='Medium'] { border-inline-start-color: var(--amber); }
+  &.done { border-inline-start-color: var(--go); }
+}
+.f-main { display: grid; gap: var(--s-2); }
+.f-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); h2 { font-size: var(--step-1); } }
+.sev { font-size: var(--step--1); color: var(--asphalt-muted); }
+.f-where { display: flex; flex-wrap: wrap; gap: var(--s-4); font-size: var(--step--1); }
+.oos { color: var(--halt); }
+.f-desc { white-space: pre-line; }
+.f-fix { font-size: var(--step--1); }
+.f-side { display: grid; justify-items: end; align-content: start; gap: var(--s-1); text-align: end; .btn { margin-block-start: var(--s-2); } }
+.pager { display: flex; align-items: center; justify-content: end; gap: var(--s-3); margin-block-start: var(--s-4); }
+@media (max-width: 48rem) { .fault { grid-template-columns: 1fr; } .f-side { justify-items: start; text-align: start; } .pair { grid-template-columns: 1fr; } }

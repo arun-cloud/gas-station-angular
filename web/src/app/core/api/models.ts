@@ -95,6 +95,8 @@ export interface CompanySettings {
   volumeDecimals: number;
   calibrationTolerancePercent: number;
   calibrationIntervalDays: number;
+  requireOpenShiftForSales: boolean;
+  cashVarianceTolerance: number;
   updatedAt: string;
 }
 
@@ -339,4 +341,118 @@ export interface SalesSummary {
   byFuel: { fuelProductId: string; fuelCode: string; litres: number; total: number }[];
   byPayment: { method: string; amount: number }[];
   voided: number;
+}
+
+// ---------- Phase 4: shifts, cash, maintenance ----------
+
+export type ShiftStatus = 'Open' | 'Closed';
+
+export interface ShiftReading {
+  nozzleId: string;
+  dispenserNumber: number;
+  nozzleNumber: number;
+  fuelProduct: FuelProduct;
+  openingReading: number;
+  closingReading: number | null;
+  testLitres: number;
+  meterLitres: number | null;
+  invoicedLitres: number;
+}
+
+export interface ShiftCash {
+  openingFloat: number;
+  cashSales: number;
+  drops: number;
+  expected: number;
+  counted: number | null;
+  variance: number | null;
+}
+
+export interface ShiftDrop {
+  id: string;
+  amount: number;
+  occurredAt: string;
+  reference: string | null;
+  note: string | null;
+  by: string;
+}
+
+export interface Shift {
+  id: string;
+  branchId: string;
+  businessDay: string;
+  number: number;
+  status: ShiftStatus;
+  openedAt: string;
+  openedBy: string;
+  closedAt: string | null;
+  closedBy: string | null;
+  openingNotes: string | null;
+  closingNotes: string | null;
+  readings: ShiftReading[];
+  cash: ShiftCash;
+  sales: SalesTotals;
+  byPayment: { method: string; amount: number }[];
+  drops: ShiftDrop[];
+  varianceTolerance: number;
+}
+
+export interface ShiftListItem {
+  id: string;
+  businessDay: string;
+  number: number;
+  status: ShiftStatus;
+  openedAt: string;
+  closedAt: string | null;
+  openedBy: string;
+  cashVariance: number | null;
+}
+
+export interface ClosingReading {
+  nozzleId: string;
+  closingReading: number | null;
+  testLitres: number;
+}
+
+export type CashMovementKind = 'FloatIssued' | 'Drop' | 'ShiftHandover' | 'BankDeposit' | 'Adjustment';
+
+export interface CashMovement {
+  id: string;
+  kind: CashMovementKind;
+  amount: number;
+  occurredAt: string;
+  shiftId: string | null;
+  bankName: string | null;
+  reference: string | null;
+  note: string | null;
+  by: string;
+}
+
+export interface Safe {
+  balance: number;
+  depositedThisMonth: number;
+  movements: PagedResult<CashMovement>;
+}
+
+export type FaultSeverity = 'Low' | 'Medium' | 'High';
+export type FaultStatus = 'Open' | 'InProgress' | 'Resolved';
+
+export interface MaintenanceLog {
+  id: string;
+  branchId: string;
+  dispenserId: string | null;
+  dispenserNumber: number | null;
+  tankId: string | null;
+  tankNumber: number | null;
+  title: string;
+  description: string | null;
+  severity: FaultSeverity;
+  status: FaultStatus;
+  pumpOutOfService: boolean;
+  reportedAt: string;
+  reportedBy: string;
+  resolvedAt: string | null;
+  resolution: string | null;
+  vendor: string | null;
+  cost: number | null;
 }

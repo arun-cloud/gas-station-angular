@@ -1,0 +1,73 @@
+@let s = shift();
+<dl class="facts">
+  <div><dt>{{ 'shift.businessDay' | t }}</dt><dd class="num">{{ s.businessDay | d }}</dd></div>
+  <div><dt>{{ 'shift.number' | t }}</dt><dd class="num">{{ s.number }}</dd></div>
+  <div><dt>{{ 'shift.openedAt' | t }}</dt><dd><bdi class="num">{{ s.openedAt | dt }}</bdi><br /><span class="by">{{ s.openedBy }}</span></dd></div>
+  <div><dt>{{ 'shift.closedAt' | t }}</dt><dd>@if (s.closedAt) { <bdi class="num">{{ s.closedAt | dt }}</bdi><br /><span class="by">{{ s.closedBy }}</span> } @else { — }</dd></div>
+</dl>
+
+<div class="sheet-cols">
+  <section aria-labelledby="rep-m">
+    <h3 id="rep-m">{{ 'shift.meters' | t }}</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'shift.pumpNozzle' | t }}</th>
+            <th scope="col" class="end">{{ 'shift.opening' | t }}</th>
+            <th scope="col" class="end">{{ 'shift.closing' | t }}</th>
+            <th scope="col" class="end">{{ 'shift.test' | t }}</th>
+            <th scope="col" class="end">{{ 'shift.meterLitres' | t }}</th>
+            <th scope="col" class="end">{{ 'shift.invoiced' | t }}</th>
+            <th scope="col" class="end">{{ 'shift.unbilled' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of s.readings; track r.nozzleId) {
+            @let gap = unbilled(r);
+            <tr>
+              <th scope="row"><span class="handle" [style.background]="r.fuelProduct.colorHex" aria-hidden="true"></span>
+                <bdi class="num">{{ r.dispenserNumber }}/{{ r.nozzleNumber }}</bdi> {{ i18n.localName(r.fuelProduct) }}</th>
+              <td class="end num">{{ r.openingReading | litres: 2 }}</td>
+              <td class="end num">{{ r.closingReading !== null ? (r.closingReading | litres: 2) : '—' }}</td>
+              <td class="end num">{{ r.testLitres | litres: 2 }}</td>
+              <td class="end num">{{ r.meterLitres !== null ? (r.meterLitres | litres: 2) : '—' }}</td>
+              <td class="end num">{{ r.invoicedLitres | litres: 2 }}</td>
+              <td class="end num" [class.warn]="gap !== null && gap !== 0">{{ gap !== null ? (gap | litres: 2) : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="cash" aria-labelledby="rep-c">
+    <h3 id="rep-c">{{ 'shift.cash' | t }}</h3>
+    <dl class="ledger">
+      <div><dt>{{ 'shift.float' | t }}</dt><dd class="num">{{ s.cash.openingFloat | money }}</dd></div>
+      <div><dt>{{ 'shift.cashSales' | t }}</dt><dd class="num" dir="ltr">+{{ s.cash.cashSales | money }}</dd></div>
+      <div><dt>{{ 'shift.drops' | t }}</dt><dd class="num" dir="ltr">−{{ s.cash.drops | money }}</dd></div>
+      <div class="sum"><dt>{{ 'shift.expected' | t }}</dt><dd class="num">{{ s.cash.expected | money }}</dd></div>
+      @if (s.cash.counted !== null) {
+        <div><dt>{{ 'shift.counted' | t }}</dt><dd class="num">{{ s.cash.counted | money }}</dd></div>
+        <div class="sum" [class.short]="(s.cash.variance ?? 0) < 0" [class.over]="(s.cash.variance ?? 0) > 0">
+          <dt>{{ 'shift.variance' | t }}</dt><dd class="num" dir="ltr">{{ s.cash.variance | money }}</dd>
+        </div>
+      }
+    </dl>
+    <h3>{{ 'shift.salesTitle' | t }}</h3>
+    <dl class="ledger">
+      <div><dt>{{ 'sales.count' | t }}</dt><dd class="num">{{ s.sales.count }}</dd></div>
+      <div><dt>{{ 'sales.litres' | t }}</dt><dd class="num">{{ s.sales.litres | litres }}</dd></div>
+      @for (p of s.byPayment; track p.method) {
+        <div><dt>{{ methodName(p.method) }}</dt><dd class="num">{{ p.amount | money }}</dd></div>
+      }
+      <div class="sum"><dt>{{ 'sales.total' | t }}</dt><dd class="num">{{ s.sales.total | money }}</dd></div>
+    </dl>
+    @if (s.closingNotes || s.openingNotes) {
+      <h3>{{ 'shift.notes' | t }}</h3>
+      @if (s.openingNotes) { <p>{{ s.openingNotes }}</p> }
+      @if (s.closingNotes) { <p>{{ s.closingNotes }}</p> }
+    }
+  </section>
+</div>

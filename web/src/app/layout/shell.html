@@ -7,14 +7,17 @@
     </div>
 
     <nav [attr.aria-label]="'nav.main' | t">
-      <ul>
-        @for (item of nav(); track item.path) {
-          <li>
-            <a [routerLink]="item.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: item.path === '/' || item.path === '/sales' }"
-               ariaCurrentWhenActive="page" (click)="menuOpen.set(false)">{{ item.label | t }}</a>
-          </li>
-        }
-      </ul>
+      @for (group of nav(); track group.label) {
+        <h2 class="nav-group" [id]="'ng-' + $index">{{ group.label | t }}</h2>
+        <ul [attr.aria-labelledby]="'ng-' + $index">
+          @for (item of group.items; track item.path) {
+            <li>
+              <a [routerLink]="item.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: item.path === '/' || item.path === '/sales' }"
+                 ariaCurrentWhenActive="page" (click)="menuOpen.set(false)">{{ item.label | t }}</a>
+            </li>
+          }
+        </ul>
+      }
     </nav>
 
     <div class="rail-foot">

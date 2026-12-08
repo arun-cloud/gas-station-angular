@@ -1,0 +1,22 @@
+.stack { display: grid; gap: var(--s-4); }
+.hint { color: var(--asphalt-muted); font-size: var(--step--1); }
+.alert { padding: var(--s-3) var(--s-4); border-radius: var(--radius-control); background: var(--halt-soft); color: var(--halt); }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { font-weight: 500; font-size: var(--step--1); margin-block-end: var(--s-2); }
+.radios { display: flex; flex-wrap: wrap; gap: var(--s-5); }
+.big-in { font-family: var(--font-sign); font-size: var(--step-3); font-weight: 600; }
+.form-actions { display: flex; gap: var(--s-3); }
+
+/* The safe door: one balance, read from across the office. */
+.board {
+  display: flex; flex-wrap: wrap; margin-block-end: var(--s-6);
+  background: var(--canopy-strong); border-radius: var(--radius-panel); border-block-end: 4px solid var(--amber); overflow: hidden;
+}
+.cell { display: grid; align-content: start; gap: var(--s-1); padding: var(--s-5); & + & { border-inline-start: 1px solid rgb(255 255 255 / 0.08); } }
+.lbl { color: var(--canopy-soft); font-size: var(--step--1); }
+.val { font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--amber); font-size: clamp(2.6rem, 5vw, 3.6rem); text-shadow: 0 0 14px rgb(242 169 0 / 0.3); }
+.val--small { color: var(--lane); font-size: var(--step-3); text-shadow: none; }
+
+.filter-row { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); margin-block-end: var(--s-3);
+  h2 { font-size: var(--step-1); } select { inline-size: auto; min-inline-size: 12rem; } }
+.pager { display: flex; align-items: center; justify-content: end; gap: var(--s-3); margin-block-start: var(--s-4); }

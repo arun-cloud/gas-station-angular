@@ -16,6 +16,7 @@
   position: sticky; top: 0; height: 100dvh;
   display: flex; flex-direction: column;
   background: var(--canopy); color: var(--lane);
+  overflow-y: auto; overscroll-behavior: contain;
 }
 
 /* The station totem: the one loud element. Branch code set like a forecourt price sign. */
@@ -32,9 +33,13 @@
 }
 .totem-name { font-size: var(--step--1); color: var(--canopy-soft); }
 
-nav ul { list-style: none; margin: 0; padding: var(--s-4) 0; }
+nav { padding-block: var(--s-2) var(--s-4); }
+nav ul { list-style: none; margin: 0; padding: 0; }
+.nav-group {
+  margin: var(--s-4) var(--s-5) var(--s-1); font-size: var(--step--1); font-weight: 500; color: var(--canopy-soft); opacity: 0.85;
+}
 nav a {
-  display: block; padding: var(--s-3) var(--s-5);
+  display: block; padding: var(--s-2) var(--s-5); min-block-size: 2.5rem;
   color: var(--canopy-soft); text-decoration: none;
   border-inline-start: 4px solid transparent;
   &:hover { color: var(--lane); background: rgb(255 255 255 / 0.06); }

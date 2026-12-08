@@ -102,17 +102,24 @@ public sealed class Phase1Tests : ApiTestBase
     }
 
     [Fact]
-    public async Task Refresh_token_rotates_and_old_token_is_rejected()
+    public async Task Refresh_token_rotates_with_short_grace_and_logout_revokes()
     {
         var anon = Factory.CreateClient();
         var login = await (await anon.PostAsJsonAsync("/api/auth/login",
             new LoginRequest(ApiFactory.AdminEmail, ApiFactory.AdminPassword), Json.Options))
             .Content.ReadFromJsonAsync<AuthResponse>(Json.Options);
 
-        var first = await anon.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest(login!.RefreshToken), Json.Options);
-        first.EnsureSuccessStatusCode();
-        var reuse = await anon.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest(login.RefreshToken), Json.Options);
-        Assert.Equal(HttpStatusCode.Unauthorized, reuse.StatusCode);
+        var first = await (await anon.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest(login!.RefreshToken), Json.Options))
+            .Content.ReadFromJsonAsync<AuthResponse>(Json.Options);
+        Assert.NotEqual(login.RefreshToken, first!.RefreshToken);
+
+        // A reload that lost the rotated token may present the old one again within the grace window.
+        var retry = await anon.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest(login.RefreshToken), Json.Options);
+        retry.EnsureSuccessStatusCode();
+
+        (await anon.PostAsJsonAsync("/api/auth/logout", new RefreshRequest(first.RefreshToken), Json.Options)).EnsureSuccessStatusCode();
+        var afterLogout = await anon.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest(first.RefreshToken), Json.Options);
+        Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
     }
 
     [Fact]

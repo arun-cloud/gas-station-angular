@@ -13,4 +13,9 @@ public sealed class JwtOptions
     [Required, MinLength(32)] public string Key { get; set; } = string.Empty;
     [Range(1, 1440)] public int AccessTokenMinutes { get; set; } = 15;
     [Range(1, 90)] public int RefreshTokenDays { get; set; } = 7;
+    /// <summary>
+    /// A just-rotated refresh token may be presented again for this long (a tab closed or reloaded while the
+    /// refresh response was in flight). Within the window a new pair is issued; after it, reuse revokes the family.
+    /// </summary>
+    [Range(0, 300)] public int RefreshReuseGraceSeconds { get; set; } = 30;
 }

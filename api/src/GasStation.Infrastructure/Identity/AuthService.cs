@@ -5,6 +5,7 @@ using GasStation.Domain.Enums;
 using GasStation.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace GasStation.Infrastructure.Identity;
 
@@ -12,6 +13,7 @@ public sealed class AuthService(
     UserManager<ApplicationUser> users,
     AppDbContext db,
     TokenService tokens,
+    IOptions<JwtOptions> jwtOptions,
     ICurrentUser currentUser,
     TimeProvider clock) : IAuthService
 {
@@ -62,7 +64,9 @@ public sealed class AuthService(
         var stored = await db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
         if (stored is null) throw new UnauthorizedException("Invalid refresh token.");
 
-        if (!stored.IsActive(now))
+        var graceful = stored.RevokedAt is { } revokedAt && stored.ReplacedByHash is not null && stored.ExpiresAt > now
+            && now - revokedAt <= TimeSpan.FromSeconds(jwtOptions.Value.RefreshReuseGraceSeconds);
+        if (!stored.IsActive(now) && !graceful)
         {
             // A revoked token being reused suggests theft: revoke every active token for this user.
             if (stored.RevokedAt is not null && stored.ReplacedByHash is not null)
@@ -76,7 +80,8 @@ public sealed class AuthService(
         var user = await users.FindByIdAsync(stored.UserId.ToString());
         if (user is null || user.Status != UserStatus.Active) throw new UnauthorizedException("Account is not active.");
 
-        var response = await IssueTokensAsync(user, ct, stored);
+        // Within the grace window the original rotation already happened; issue a sibling pair without re-revoking.
+        var response = await IssueTokensAsync(user, ct, graceful ? null : stored);
         return response;
     }
 

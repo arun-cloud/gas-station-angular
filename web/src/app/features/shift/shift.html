@@ -1,0 +1,184 @@
+@if (session.branch(); as branch) {
+  <app-page-header [title]="'shift.title' | t" [subtitle]="i18n.localName(branch)">
+    <a class="btn btn--quiet" routerLink="/shifts">{{ 'shift.history' | t }}</a>
+  </app-page-header>
+
+  <app-state-view [status]="current.status()" [error]="current.error()" (retry)="current.reload()">
+    @if (current.value(); as s) {
+      <!-- Shift board: which shift is running and what the drawer should hold. -->
+      <section class="board" [attr.aria-label]="'shift.title' | t">
+        <div class="cell">
+          <span class="lbl">{{ 'shift.number' | t }}</span>
+          <span class="val num">{{ s.number }}</span>
+        </div>
+        <div class="cell">
+          <span class="lbl">{{ 'shift.businessDay' | t }}</span>
+          <span class="val val--small num" dir="ltr">{{ s.businessDay }}</span>
+        </div>
+        <div class="cell">
+          <span class="lbl">{{ 'shift.openedAt' | t }}</span>
+          <span class="val val--small num" dir="ltr">{{ s.openedAt | dt }}</span>
+          <span class="sub">{{ s.openedBy }}</span>
+        </div>
+        <div class="cell cell--drawer">
+          <span class="lbl">{{ 'shift.expected' | t }} <small>{{ session.settings()?.currency }}</small></span>
+          <span class="val num" dir="ltr">{{ s.cash.expected | money }}</span>
+        </div>
+      </section>
+
+      <div class="cols">
+        <section aria-labelledby="m-h">
+          <div class="sec-head">
+            <h2 id="m-h">{{ 'shift.meters' | t }}</h2>
+            <button type="button" class="btn btn--quiet btn--small" [disabled]="busy()" (click)="saveReadings(s)">{{ 'shift.saveReadings' | t }}</button>
+          </div>
+          <p class="hint">{{ 'shift.metersHint' | t }}</p>
+          <div class="table-wrap">
+            <table class="data meters">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'shift.pumpNozzle' | t }}</th>
+                  <th scope="col" class="end">{{ 'shift.opening' | t }}</th>
+                  <th scope="col">{{ 'shift.closing' | t }}</th>
+                  <th scope="col">{{ 'shift.test' | t }}</th>
+                  <th scope="col" class="end">{{ 'shift.meterLitres' | t }}</th>
+                  <th scope="col" class="end">{{ 'shift.invoiced' | t }}</th>
+                  <th scope="col" class="end">{{ 'shift.unbilled' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of s.readings; track r.nozzleId) {
+                  @let gap = unbilled(r);
+                  <tr>
+                    <th scope="row" [id]="'nz-' + r.nozzleId">
+                      <span class="handle" [style.background]="r.fuelProduct.colorHex" aria-hidden="true"></span>
+                      <bdi class="num">{{ r.dispenserNumber }}/{{ r.nozzleNumber }}</bdi> {{ i18n.localName(r.fuelProduct) }}
+                    </th>
+                    <td class="end num">{{ r.openingReading | litres: 2 }}</td>
+                    <td>
+                      <input class="input num cell-in" inputmode="decimal" dir="ltr" [value]="draft(r).closing"
+                        [attr.aria-labelledby]="'nz-' + r.nozzleId + ' cl-h'" (input)="setDraft(r, 'closing', $any($event.target).value)" />
+                    </td>
+                    <td>
+                      <input class="input num cell-in cell-in--small" inputmode="decimal" dir="ltr" [value]="draft(r).test"
+                        [attr.aria-labelledby]="'nz-' + r.nozzleId + ' ts-h'" (input)="setDraft(r, 'test', $any($event.target).value)" />
+                    </td>
+                    <td class="end num">{{ meter(r) !== null ? (meter(r) | litres: 2) : '—' }}</td>
+                    <td class="end num">{{ r.invoicedLitres | litres: 2 }}</td>
+                    <td class="end num" [class.warn]="gap !== null && gap !== 0">{{ gap !== null ? (gap | litres: 2) : '—' }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="7" class="muted">{{ 'shift.noNozzles' | t }}</td></tr>
+                }
+              </tbody>
+            </table>
+            <span id="cl-h" hidden>{{ 'shift.closing' | t }}</span>
+            <span id="ts-h" hidden>{{ 'shift.test' | t }}</span>
+          </div>
+        </section>
+
+        <aside class="drawer" aria-labelledby="d-h">
+          <h2 id="d-h">{{ 'shift.drawer' | t }}</h2>
+          <dl class="ledger">
+            <div><dt>{{ 'shift.float' | t }}</dt><dd class="num">{{ s.cash.openingFloat | money }}</dd></div>
+            <div><dt>{{ 'shift.cashSales' | t }}</dt><dd class="num" dir="ltr">+{{ s.cash.cashSales | money }}</dd></div>
+            <div><dt>{{ 'shift.drops' | t }}</dt><dd class="num" dir="ltr">−{{ s.cash.drops | money }}</dd></div>
+            <div class="sum"><dt>{{ 'shift.expected' | t }}</dt><dd class="num">{{ s.cash.expected | money }}</dd></div>
+          </dl>
+          @if (s.drops.length) {
+            <ul class="drops">
+              @for (d of s.drops; track d.id) {
+                <li><bdi class="num">{{ d.occurredAt | dt }}</bdi> <span class="num">{{ d.amount | money }}</span>
+                  @if (d.reference) { <span class="ref">{{ d.reference }}</span> }</li>
+              }
+            </ul>
+          }
+          <button type="button" class="btn btn--quiet" (click)="openSheet('drop')">{{ 'shift.recordDrop' | t }}</button>
+          <p class="sales-line">{{ 'shift.salesSoFar' | t: { n: s.sales.count } }} <bdi class="num">{{ s.sales.total | money }}</bdi></p>
+          <button type="button" class="btn close-btn" (click)="openSheet('close')">{{ 'shift.close' | t }}</button>
+          @if (missing()) { <p class="hint">{{ 'shift.missingReadings' | t: { n: missing() } }}</p> }
+        </aside>
+      </div>
+
+      <app-sheet [heading]="'shift.recordDrop' | t" [open]="sheet() === 'drop'" (closed)="sheet.set(null)">
+        <form [formGroup]="dropForm" (ngSubmit)="drop(s)" novalidate class="stack">
+          <p>{{ 'shift.dropExplain' | t }}</p>
+          @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
+          <div class="field">
+            <label for="dr-amt">{{ 'shift.amount' | t }} ({{ session.settings()?.currency }})</label>
+            <input id="dr-amt" class="input num big-in" type="number" step="0.01" min="0.01" formControlName="amount" dir="ltr" />
+            <app-field-error [control]="dropForm.controls.amount" [server]="serverErrors()['amount']" />
+          </div>
+          <div class="field">
+            <label for="dr-ref">{{ 'shift.bagNo' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+            <input id="dr-ref" class="input num" formControlName="reference" dir="ltr" />
+          </div>
+          <div class="field">
+            <label for="dr-note">{{ 'prices.note' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+            <input id="dr-note" class="input" formControlName="note" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn" [disabled]="busy()">{{ 'shift.recordDrop' | t }}</button>
+            <button type="button" class="btn btn--quiet" (click)="sheet.set(null)">{{ 'common.cancel' | t }}</button>
+          </div>
+        </form>
+      </app-sheet>
+
+      <app-sheet [heading]="'shift.close' | t" [open]="sheet() === 'close'" (closed)="sheet.set(null)">
+        <form [formGroup]="closeForm" (ngSubmit)="close(s)" novalidate class="stack">
+          @if (missing()) { <p class="alert" role="alert">{{ 'shift.missingReadings' | t: { n: missing() } }}</p> }
+          @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
+          <div class="field">
+            <label for="cl-cash">{{ 'shift.counted' | t }} ({{ session.settings()?.currency }})</label>
+            <input id="cl-cash" class="input num big-in" type="number" step="0.01" min="0" formControlName="countedCash" dir="ltr" aria-describedby="cl-var" />
+            <app-field-error [control]="closeForm.controls.countedCash" [server]="serverErrors()['countedCash']" />
+          </div>
+          <dl class="ledger" id="cl-var" aria-live="polite">
+            <div><dt>{{ 'shift.expected' | t }}</dt><dd class="num">{{ s.cash.expected | money }}</dd></div>
+            <div class="sum" [class.short]="variance() < 0" [class.over]="variance() > 0">
+              <dt>{{ variance() < 0 ? ('shift.short' | t) : variance() > 0 ? ('shift.over' | t) : ('shift.balanced' | t) }}</dt>
+              <dd class="num" dir="ltr">{{ variance() | money }}</dd>
+            </div>
+          </dl>
+          <div class="field">
+            <label for="cl-notes">{{ 'shift.notes' | t }} @if (!needsNote()) { <span class="hint">({{ 'common.optional' | t }})</span> }</label>
+            <textarea id="cl-notes" class="input" rows="3" formControlName="notes"></textarea>
+            @if (needsNote()) { <span class="hint">{{ 'shift.noteNeeded' | t: { n: s.varianceTolerance } }}</span> }
+            <app-field-error [control]="closeForm.controls.notes" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn" [disabled]="busy() || missing() > 0">{{ 'shift.close' | t }}</button>
+            <button type="button" class="btn btn--quiet" (click)="sheet.set(null)">{{ 'common.cancel' | t }}</button>
+          </div>
+        </form>
+      </app-sheet>
+    } @else {
+      @if (justClosed(); as c) {
+        <section class="closed" aria-labelledby="jc-h">
+          <h2 id="jc-h">{{ 'shift.closedTitle' | t: { n: c.number } }}</h2>
+          <app-shift-report [shift]="c" />
+        </section>
+      }
+      <section class="open-card" aria-labelledby="op-h">
+        <h2 id="op-h">{{ 'shift.openTitle' | t }}</h2>
+        <p class="hint">{{ 'shift.openExplain' | t }}</p>
+        <form [formGroup]="openForm" (ngSubmit)="open()" novalidate class="stack">
+          <div class="field">
+            <label for="op-float">{{ 'shift.float' | t }} ({{ session.settings()?.currency }})</label>
+            <input id="op-float" class="input num big-in" type="number" step="0.01" min="0" formControlName="openingFloat" dir="ltr" />
+            <app-field-error [control]="openForm.controls.openingFloat" [server]="serverErrors()['openingFloat']" />
+          </div>
+          <div class="field">
+            <label for="op-notes">{{ 'shift.notes' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+            <input id="op-notes" class="input" formControlName="notes" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn" [disabled]="busy()">{{ 'shift.open' | t }}</button>
+          </div>
+        </form>
+      </section>
+    }
+  </app-state-view>
+} @else {
+  <app-branch-required />
+}

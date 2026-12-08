@@ -3,6 +3,12 @@
     <a class="btn btn--quiet" routerLink="/sales">{{ 'sales.listTitle' | t }}</a>
   </app-page-header>
 
+  @if (blockedByShift()) {
+    <div class="notice" role="status">
+      <p>{{ 'sales.needShift' | t }}</p>
+      <a class="btn" routerLink="/shift">{{ 'shift.open' | t }}</a>
+    </div>
+  }
   <app-state-view [status]="pumps.status()" [error]="pumps.error()" [empty]="noPumps()" [emptyText]="'sales.noPumps' | t" (retry)="pumps.reload()">
     <div class="till">
       <div class="steps">
