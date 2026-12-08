@@ -17,6 +17,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ReferenceDataCategory> ReferenceDataCategories => Set<ReferenceDataCategory>();
     public DbSet<ReferenceDataValue> ReferenceDataValues => Set<ReferenceDataValue>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<FuelProduct> FuelProducts => Set<FuelProduct>();
+    public DbSet<Tank> Tanks => Set<Tank>();
+    public DbSet<Dispenser> Dispensers => Set<Dispenser>();
+    public DbSet<Nozzle> Nozzles => Set<Nozzle>();
+    public DbSet<FuelPrice> FuelPrices => Set<FuelPrice>();
+    public DbSet<CalibrationRecord> CalibrationRecords => Set<CalibrationRecord>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

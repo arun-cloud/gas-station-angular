@@ -21,4 +21,8 @@ public class CompanySettings : AuditableEntity
     public string DateFormat { get; set; } = "dd/MM/yyyy";
     public int MoneyDecimals { get; set; } = 2;
     public int VolumeDecimals { get; set; } = 3;
+    /// <summary>Allowed meter error for calibration tests, in percent either way.</summary>
+    public decimal CalibrationTolerancePercent { get; set; } = 0.5m;
+    /// <summary>Default interval between calibrations.</summary>
+    public int CalibrationIntervalDays { get; set; } = 180;
 }

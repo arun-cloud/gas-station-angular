@@ -12,11 +12,13 @@ public sealed record UpdateCompanyRequest(
 
 public sealed record CompanySettingsDto(
     decimal VatRate, bool PricesIncludeVat, string Currency, string DefaultLanguage, string TimeZone,
-    string BusinessDayCutoff, string DateFormat, int MoneyDecimals, int VolumeDecimals, DateTime UpdatedAt);
+    string BusinessDayCutoff, string DateFormat, int MoneyDecimals, int VolumeDecimals,
+    decimal CalibrationTolerancePercent, int CalibrationIntervalDays, DateTime UpdatedAt);
 
 public sealed record UpdateCompanySettingsRequest(
     decimal VatRate, bool PricesIncludeVat, string Currency, string DefaultLanguage, string TimeZone,
-    string BusinessDayCutoff, string DateFormat, int MoneyDecimals, int VolumeDecimals);
+    string BusinessDayCutoff, string DateFormat, int MoneyDecimals, int VolumeDecimals,
+    decimal CalibrationTolerancePercent = 0.5m, int CalibrationIntervalDays = 180);
 
 public interface ICompanyService
 {
@@ -57,6 +59,8 @@ public sealed class UpdateCompanySettingsRequestValidator : AbstractValidator<Up
         RuleFor(x => x.DateFormat).NotEmpty().MaximumLength(20);
         RuleFor(x => x.MoneyDecimals).InclusiveBetween(0, 4);
         RuleFor(x => x.VolumeDecimals).InclusiveBetween(0, 4);
+        RuleFor(x => x.CalibrationTolerancePercent).InclusiveBetween(0.01m, 5m);
+        RuleFor(x => x.CalibrationIntervalDays).InclusiveBetween(1, 1095);
     }
 
     private static bool BeValidTimeZone(string id) => TimeZoneInfo.TryFindSystemTimeZoneById(id, out _);

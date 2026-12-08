@@ -1,5 +1,8 @@
 using FluentValidation;
 using GasStation.Application.Branches;
+using GasStation.Application.Calibration;
+using GasStation.Application.Equipment;
+using GasStation.Application.Pricing;
 using GasStation.Application.Companies;
 using GasStation.Application.ReferenceData;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +17,11 @@ public static class DependencyInjection
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<IReferenceDataService, ReferenceDataService>();
+        services.AddScoped<IFuelProductService, FuelProductService>();
+        services.AddScoped<ITankService, TankService>();
+        services.AddScoped<IDispenserService, DispenserService>();
+        services.AddScoped<IFuelPriceService, FuelPriceService>();
+        services.AddScoped<ICalibrationService, CalibrationService>();
         return services;
     }
 }

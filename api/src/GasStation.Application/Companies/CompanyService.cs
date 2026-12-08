@@ -41,6 +41,8 @@ public sealed class CompanyService(IAppDbContext db) : ICompanyService
         s.DateFormat = r.DateFormat;
         s.MoneyDecimals = r.MoneyDecimals;
         s.VolumeDecimals = r.VolumeDecimals;
+        s.CalibrationTolerancePercent = decimal.Round(r.CalibrationTolerancePercent, 2);
+        s.CalibrationIntervalDays = r.CalibrationIntervalDays;
         await db.SaveChangesAsync(ct);
         return Map(s);
     }
@@ -66,5 +68,6 @@ public sealed class CompanyService(IAppDbContext db) : ICompanyService
 
     private static CompanySettingsDto Map(CompanySettings s) => new(
         s.VatRate, s.PricesIncludeVat, s.Currency, s.DefaultLanguage, s.TimeZone,
-        s.BusinessDayCutoff.ToString("HH:mm"), s.DateFormat, s.MoneyDecimals, s.VolumeDecimals, s.UpdatedAt);
+        s.BusinessDayCutoff.ToString("HH:mm"), s.DateFormat, s.MoneyDecimals, s.VolumeDecimals,
+        s.CalibrationTolerancePercent, s.CalibrationIntervalDays, s.UpdatedAt);
 }

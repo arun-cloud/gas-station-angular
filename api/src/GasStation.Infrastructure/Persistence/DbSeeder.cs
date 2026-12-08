@@ -20,8 +20,6 @@ public sealed class DbSeeder(
     /// <summary>System reference lists the app relies on. Codes must not change.</summary>
     public static readonly IReadOnlyList<(string Code, string Name, string NameAr, (string Code, string Name, string NameAr)[] Values)> SystemCategories =
     [
-        ("FUEL_TYPE", "Fuel types", "أنواع الوقود",
-            [("GASOLINE_91", "Gasoline 91", "بنزين 91"), ("GASOLINE_95", "Gasoline 95", "بنزين 95"), ("DIESEL", "Diesel", "ديزل")]),
         ("PAYMENT_METHOD", "Payment methods", "طرق الدفع",
             [("CASH", "Cash", "نقدي"), ("MADA", "Mada", "مدى"), ("CREDIT_CARD", "Credit card", "بطاقة ائتمان"), ("BANK_TRANSFER", "Bank transfer", "تحويل بنكي")]),
         ("EXPENSE_CATEGORY", "Expense categories", "فئات المصروفات",
@@ -61,6 +59,15 @@ public sealed class DbSeeder(
             }
         }
         await db.SaveChangesAsync(ct);
+
+        if (!await db.FuelProducts.AnyAsync(ct))
+        {
+            db.FuelProducts.AddRange(
+                new FuelProduct { Code = "GASOLINE_91", Name = "Gasoline 91", NameAr = "بنزين 91", ColorHex = "#2E7D32", SortOrder = 10 },
+                new FuelProduct { Code = "GASOLINE_95", Name = "Gasoline 95", NameAr = "بنزين 95", ColorHex = "#C62828", SortOrder = 20 },
+                new FuelProduct { Code = "DIESEL", Name = "Diesel", NameAr = "ديزل", ColorHex = "#F9A825", SortOrder = 30 });
+            await db.SaveChangesAsync(ct);
+        }
 
         if (string.IsNullOrWhiteSpace(_opt.AdminEmail) || string.IsNullOrWhiteSpace(_opt.AdminPassword))
         {
