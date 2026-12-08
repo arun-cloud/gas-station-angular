@@ -1,0 +1,100 @@
+using System.Text;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using GasStation.Api.Infrastructure;
+using GasStation.Application;
+using GasStation.Application.Common;
+using GasStation.Domain.Enums;
+using GasStation.Infrastructure;
+using GasStation.Infrastructure.Identity;
+using GasStation.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+
+var builder = WebApplication.CreateBuilder(args);
+var config = builder.Configuration;
+
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(config);
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+builder.Services.AddScoped<ValidationFilter>();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<AppExceptionHandler>();
+
+builder.Services.AddControllers(o => o.Filters.AddService<ValidationFilter>())
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    .ConfigureApiBehaviorOptions(o =>
+    {
+        // Model-binding errors use the same ProblemDetails shape as everything else.
+        o.InvalidModelStateResponseFactory = ctx =>
+        {
+            var problem = new Microsoft.AspNetCore.Mvc.ValidationProblemDetails(ctx.ModelState)
+            {
+                Status = 400, Title = "One or more fields are invalid.",
+            };
+            problem.Extensions["code"] = "validation";
+            return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(problem);
+        };
+    });
+builder.Services.AddOpenApi();
+
+var jwt = config.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = jwt.Issuer,
+            ValidAudience = jwt.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key.PadRight(32))),
+            ValidateIssuer = true, ValidateAudience = true, ValidateLifetime = true, ValidateIssuerSigningKey = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = "name", RoleClaimType = TokenService.RoleClaim,
+        };
+    });
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Policies.AdminOnly, p => p.RequireRole(nameof(UserRole.Admin)))
+    .AddPolicy(Policies.ManagerOrAdmin, p => p.RequireRole(nameof(UserRole.Admin), nameof(UserRole.Manager)));
+
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+});
+
+var allowedOrigins = config.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+    p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+
+builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
+
+app.UseCors();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+app.MapHealthChecks("/health");
+
+if (config.GetValue("Database:MigrateOnStartup", false) || config.GetValue("Database:SeedOnStartup", false))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    if (config.GetValue("Database:MigrateOnStartup", false)) await db.Database.MigrateAsync();
+    if (config.GetValue("Database:SeedOnStartup", false)) await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+}
+
+app.Run();
+
+public partial class Program;

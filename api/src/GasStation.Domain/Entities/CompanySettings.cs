@@ -1,0 +1,24 @@
+using GasStation.Domain.Common;
+
+namespace GasStation.Domain.Entities;
+
+/// <summary>Company-wide configuration. One row per company.</summary>
+public class CompanySettings : AuditableEntity
+{
+    public Guid CompanyId { get; set; }
+    public Company? Company { get; set; }
+
+    /// <summary>VAT percentage, e.g. 15.00.</summary>
+    public decimal VatRate { get; set; } = 15m;
+    /// <summary>When true, entered prices already include VAT.</summary>
+    public bool PricesIncludeVat { get; set; } = true;
+    public string Currency { get; set; } = "SAR";
+    /// <summary>"ar" or "en".</summary>
+    public string DefaultLanguage { get; set; } = "ar";
+    public string TimeZone { get; set; } = "Asia/Riyadh";
+    /// <summary>Local time when one business day ends and the next begins.</summary>
+    public TimeOnly BusinessDayCutoff { get; set; } = new(0, 0);
+    public string DateFormat { get; set; } = "dd/MM/yyyy";
+    public int MoneyDecimals { get; set; } = 2;
+    public int VolumeDecimals { get; set; } = 3;
+}

@@ -1,0 +1,51 @@
+using GasStation.Application.Auth;
+using GasStation.Application.Common;
+using GasStation.Application.Users;
+using GasStation.Infrastructure.Identity;
+using GasStation.Infrastructure.Persistence;
+using GasStation.Infrastructure.Persistence.Interceptors;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace GasStation.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<AuditableEntityInterceptor>();
+
+        var connectionString = config.GetConnectionString("Default");
+        services.AddDbContext<AppDbContext>((sp, options) =>
+        {
+            if (!string.IsNullOrWhiteSpace(connectionString))
+                options.UseSqlServer(connectionString, sql => sql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName));
+            options.AddInterceptors(sp.GetRequiredService<AuditableEntityInterceptor>());
+        });
+        services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+
+        services.AddIdentityCore<ApplicationUser>(o =>
+            {
+                o.User.RequireUniqueEmail = true;
+                o.Password.RequiredLength = 8;
+                o.Password.RequireNonAlphanumeric = false;
+                o.Lockout.MaxFailedAccessAttempts = 5;
+                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+                o.Lockout.AllowedForNewUsers = true;
+            })
+            .AddEntityFrameworkStores<AppDbContext>();
+
+        services.AddOptions<JwtOptions>().Bind(config.GetSection(JwtOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<SeedOptions>().Bind(config.GetSection(SeedOptions.Section));
+
+        services.AddScoped<TokenService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserAdminService, UserAdminService>();
+        services.AddScoped<IBranchAccessService, BranchAccessService>();
+        services.AddScoped<DbSeeder>();
+        return services;
+    }
+}

@@ -1,0 +1,33 @@
+using GasStation.Application.Common;
+using GasStation.Domain.Entities;
+using GasStation.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace GasStation.Infrastructure.Persistence;
+
+public class AppDbContext(DbContextOptions<AppDbContext> options)
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options), IAppDbContext
+{
+    public DbSet<Company> Companies => Set<Company>();
+    public DbSet<CompanySettings> CompanySettings => Set<CompanySettings>();
+    public DbSet<Branch> Branches => Set<Branch>();
+    public DbSet<UserBranch> UserBranches => Set<UserBranch>();
+    public DbSet<ReferenceDataCategory> ReferenceDataCategories => Set<ReferenceDataCategory>();
+    public DbSet<ReferenceDataValue> ReferenceDataValues => Set<ReferenceDataValue>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Money and quantities are always decimal, never float. Default precision; override per property where needed.
+        configurationBuilder.Properties<decimal>().HavePrecision(18, 3);
+        configurationBuilder.Properties<string>().HaveMaxLength(256);
+    }
+}
