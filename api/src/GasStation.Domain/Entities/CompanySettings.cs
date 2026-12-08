@@ -25,4 +25,8 @@ public class CompanySettings : AuditableEntity
     public decimal CalibrationTolerancePercent { get; set; } = 0.5m;
     /// <summary>Default interval between calibrations.</summary>
     public int CalibrationIntervalDays { get; set; } = 180;
+    /// <summary>When true, a sale can only be recorded while the branch has an open shift.</summary>
+    public bool RequireOpenShiftForSales { get; set; } = true;
+    /// <summary>Cash over/short within this amount is accepted at shift close without a manager note.</summary>
+    public decimal CashVarianceTolerance { get; set; } = 5m;
 }

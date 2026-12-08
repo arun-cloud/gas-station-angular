@@ -22,6 +22,10 @@ public interface IAppDbContext
     DbSet<SaleInvoiceLine> SaleInvoiceLines { get; }
     DbSet<SalePayment> SalePayments { get; }
     DbSet<InvoiceSequence> InvoiceSequences { get; }
+    DbSet<Shift> Shifts { get; }
+    DbSet<ShiftNozzleReading> ShiftNozzleReadings { get; }
+    DbSet<CashMovement> CashMovements { get; }
+    DbSet<MaintenanceLog> MaintenanceLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

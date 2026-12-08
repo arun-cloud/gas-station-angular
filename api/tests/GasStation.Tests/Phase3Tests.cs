@@ -5,6 +5,7 @@ using GasStation.Application.Common;
 using GasStation.Application.Equipment;
 using GasStation.Application.Pricing;
 using GasStation.Application.Sales;
+using GasStation.Application.Shifts;
 using GasStation.Application.Users;
 using GasStation.Domain.Entities;
 using GasStation.Domain.Enums;
@@ -30,6 +31,7 @@ public sealed class Phase3Tests : ApiTestBase
         var withNozzle = await Read<DispenserDto>(await _admin.PostAsJsonAsync($"/api/dispensers/{d.Id}/nozzles", new SaveNozzleRequest(1, _tank, 0), Json.Options));
         _nozzle = withNozzle.Nozzles.Single().Id;
         (await _admin.PostAsJsonAsync("/api/fuel-prices", new SetFuelPriceRequest([_branch], g91.Id, 2.18m, null, null), Json.Options)).EnsureSuccessStatusCode();
+        (await _admin.PostAsJsonAsync("/api/shifts", new OpenShiftRequest(_branch, 0, null, null), Json.Options)).EnsureSuccessStatusCode();
     }
 
     private static async Task<T> Read<T>(HttpResponseMessage res)

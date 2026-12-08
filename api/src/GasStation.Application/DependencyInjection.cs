@@ -6,6 +6,9 @@ using GasStation.Application.Pricing;
 using GasStation.Application.Companies;
 using GasStation.Application.ReferenceData;
 using GasStation.Application.Sales;
+using GasStation.Application.Shifts;
+using GasStation.Application.Cash;
+using GasStation.Application.Maintenance;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GasStation.Application;
@@ -24,6 +27,9 @@ public static class DependencyInjection
         services.AddScoped<IFuelPriceService, FuelPriceService>();
         services.AddScoped<ICalibrationService, CalibrationService>();
         services.AddScoped<ISalesService, SalesService>();
+        services.AddScoped<IShiftService, ShiftService>();
+        services.AddScoped<ICashService, CashService>();
+        services.AddScoped<IMaintenanceService, MaintenanceService>();
         return services;
     }
 }

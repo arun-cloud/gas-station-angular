@@ -1,5 +1,6 @@
 using GasStation.Application.Common;
 using GasStation.Application.Pricing;
+using GasStation.Application.Shifts;
 using GasStation.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,7 @@ namespace GasStation.Application.Sales;
 /// </summary>
 public sealed class SalesService(
     IAppDbContext db, IBranchAccessService access, ICurrentUser user, IFuelPriceService prices,
-    IUserDirectory users, TimeProvider clock) : ISalesService
+    IUserDirectory users, IShiftService shifts, TimeProvider clock) : ISalesService
 {
     private const string PaymentCategory = "PAYMENT_METHOD";
     private const int MaxNumberAttempts = 5;
@@ -31,6 +32,9 @@ public sealed class SalesService(
 
         var settings = await BusinessDay.LoadSettingsAsync(db, ct);
         var now = clock.GetUtcNow().UtcDateTime;
+        var shiftId = await shifts.OpenShiftIdAsync(r.BranchId, ct);
+        if (shiftId is null && settings.RequireOpenShiftForSales)
+            throw new BusinessRuleException("Open a shift before recording sales.");
 
         var methods = await db.ReferenceDataValues.AsNoTracking()
             .Where(v => v.IsActive && v.Category!.Code == PaymentCategory).Select(v => v.Code).ToListAsync(ct);
@@ -70,6 +74,7 @@ public sealed class SalesService(
                 BusinessDay = BusinessDay.Of(now, settings.TimeZone, settings.BusinessDayCutoff),
                 Kind = b2b ? InvoiceKind.Standard : InvoiceKind.Simplified,
                 CashierId = cashierId,
+                ShiftId = shiftId,
                 CustomerName = string.IsNullOrWhiteSpace(r.CustomerName) ? null : r.CustomerName.Trim(),
                 CustomerVatNumber = b2b ? r.CustomerVatNumber!.Trim() : null,
                 VatRate = settings.VatRate,

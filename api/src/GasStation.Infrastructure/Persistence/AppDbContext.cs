@@ -27,6 +27,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SaleInvoiceLine> SaleInvoiceLines => Set<SaleInvoiceLine>();
     public DbSet<SalePayment> SalePayments => Set<SalePayment>();
     public DbSet<InvoiceSequence> InvoiceSequences => Set<InvoiceSequence>();
+    public DbSet<Shift> Shifts => Set<Shift>();
+    public DbSet<ShiftNozzleReading> ShiftNozzleReadings => Set<ShiftNozzleReading>();
+    public DbSet<CashMovement> CashMovements => Set<CashMovement>();
+    public DbSet<MaintenanceLog> MaintenanceLogs => Set<MaintenanceLog>();
 
     public void DiscardChanges() => ChangeTracker.Clear();
 

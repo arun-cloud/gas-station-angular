@@ -13,12 +13,14 @@ public sealed record UpdateCompanyRequest(
 public sealed record CompanySettingsDto(
     decimal VatRate, bool PricesIncludeVat, string Currency, string DefaultLanguage, string TimeZone,
     string BusinessDayCutoff, string DateFormat, int MoneyDecimals, int VolumeDecimals,
-    decimal CalibrationTolerancePercent, int CalibrationIntervalDays, DateTime UpdatedAt);
+    decimal CalibrationTolerancePercent, int CalibrationIntervalDays, bool RequireOpenShiftForSales,
+    decimal CashVarianceTolerance, DateTime UpdatedAt);
 
 public sealed record UpdateCompanySettingsRequest(
     decimal VatRate, bool PricesIncludeVat, string Currency, string DefaultLanguage, string TimeZone,
     string BusinessDayCutoff, string DateFormat, int MoneyDecimals, int VolumeDecimals,
-    decimal CalibrationTolerancePercent = 0.5m, int CalibrationIntervalDays = 180);
+    decimal CalibrationTolerancePercent = 0.5m, int CalibrationIntervalDays = 180,
+    bool RequireOpenShiftForSales = true, decimal CashVarianceTolerance = 5m);
 
 public interface ICompanyService
 {
@@ -51,6 +53,7 @@ public sealed class UpdateCompanySettingsRequestValidator : AbstractValidator<Up
     public UpdateCompanySettingsRequestValidator()
     {
         RuleFor(x => x.VatRate).InclusiveBetween(0m, 100m);
+        RuleFor(x => x.CashVarianceTolerance).InclusiveBetween(0m, 10000m);
         RuleFor(x => x.Currency).NotEmpty().Length(3).Matches("^[A-Z]{3}$");
         RuleFor(x => x.DefaultLanguage).Must(l => Languages.Contains(l)).WithMessage("Language must be 'ar' or 'en'.");
         RuleFor(x => x.TimeZone).NotEmpty().Must(BeValidTimeZone).WithMessage("Unknown time zone.");

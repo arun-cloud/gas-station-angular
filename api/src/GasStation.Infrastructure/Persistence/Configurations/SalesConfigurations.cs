@@ -15,6 +15,7 @@ public sealed class SaleInvoiceConfiguration : IEntityTypeConfiguration<SaleInvo
         b.HasIndex(x => new { x.BranchId, x.IssuedAt });
         b.HasIndex(x => x.CashierId);
         b.HasIndex(x => x.ShiftId);
+        b.HasOne<Shift>().WithMany().HasForeignKey(x => x.ShiftId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.CustomerName).HasMaxLength(200);
