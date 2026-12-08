@@ -1,6 +1,7 @@
 using GasStation.Application.Common;
 using GasStation.Application.Pricing;
 using GasStation.Application.Shifts;
+using GasStation.Application.Reconciliation;
 using GasStation.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,6 +33,7 @@ public sealed class SalesService(
 
         var settings = await BusinessDay.LoadSettingsAsync(db, ct);
         var now = clock.GetUtcNow().UtcDateTime;
+        await DayLock.EnsureOpenAsync(db, r.BranchId, BusinessDay.Of(now, settings.TimeZone, settings.BusinessDayCutoff), ct);
         var shiftId = await shifts.OpenShiftIdAsync(r.BranchId, ct);
         if (shiftId is null && settings.RequireOpenShiftForSales)
             throw new BusinessRuleException("Open a shift before recording sales.");
@@ -200,6 +202,7 @@ public sealed class SalesService(
             ?? throw new NotFoundException("Sale", id);
         await access.EnsureAccessAsync(inv.BranchId, ct);
         if (inv.Status == InvoiceStatus.Voided) throw new ConflictException("This sale is already voided.");
+        await DayLock.EnsureOpenAsync(db, inv.BranchId, inv.BusinessDay, ct);
 
         inv.Status = InvoiceStatus.Voided;
         inv.VoidedAt = clock.GetUtcNow().UtcDateTime;

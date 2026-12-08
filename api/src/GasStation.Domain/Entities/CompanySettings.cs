@@ -29,4 +29,6 @@ public class CompanySettings : AuditableEntity
     public bool RequireOpenShiftForSales { get; set; } = true;
     /// <summary>Cash over/short within this amount is accepted at shift close without a manager note.</summary>
     public decimal CashVarianceTolerance { get; set; } = 5m;
+    /// <summary>Wet stock gain or loss within this share of litres sold is normal (evaporation, temperature).</summary>
+    public decimal WetStockTolerancePercent { get; set; } = 0.5m;
 }

@@ -31,6 +31,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ShiftNozzleReading> ShiftNozzleReadings => Set<ShiftNozzleReading>();
     public DbSet<CashMovement> CashMovements => Set<CashMovement>();
     public DbSet<MaintenanceLog> MaintenanceLogs => Set<MaintenanceLog>();
+    public DbSet<TankDip> TankDips => Set<TankDip>();
+    public DbSet<FuelDelivery> FuelDeliveries => Set<FuelDelivery>();
+    public DbSet<DayClose> DayCloses => Set<DayClose>();
 
     public void DiscardChanges() => ChangeTracker.Clear();
 

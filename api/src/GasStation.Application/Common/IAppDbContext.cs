@@ -26,6 +26,9 @@ public interface IAppDbContext
     DbSet<ShiftNozzleReading> ShiftNozzleReadings { get; }
     DbSet<CashMovement> CashMovements { get; }
     DbSet<MaintenanceLog> MaintenanceLogs { get; }
+    DbSet<TankDip> TankDips { get; }
+    DbSet<FuelDelivery> FuelDeliveries { get; }
+    DbSet<DayClose> DayCloses { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

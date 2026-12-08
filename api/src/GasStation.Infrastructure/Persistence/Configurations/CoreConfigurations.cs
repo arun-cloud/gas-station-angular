@@ -45,6 +45,7 @@ public sealed class CompanySettingsConfiguration : IEntityTypeConfiguration<Comp
         b.Property(s => s.DateFormat).HasMaxLength(20);
         b.Property(s => s.CalibrationTolerancePercent).HasPrecision(5, 2);
         b.Property(s => s.CashVarianceTolerance).HasPrecision(18, 2);
+        b.Property(s => s.WetStockTolerancePercent).HasPrecision(5, 2);
     }
 }
 

@@ -1,6 +1,7 @@
 using GasStation.Application.Common;
 using GasStation.Application.Equipment;
 using GasStation.Application.Sales;
+using GasStation.Application.Reconciliation;
 using GasStation.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -60,6 +61,7 @@ public sealed class ShiftService(
         var settings = await BusinessDay.LoadSettingsAsync(db, ct);
         var now = clock.GetUtcNow().UtcDateTime;
         var day = BusinessDay.Of(now, settings.TimeZone, settings.BusinessDayCutoff);
+        await DayLock.EnsureOpenAsync(db, r.BranchId, day, ct);
         var number = await db.Shifts.Where(s => s.BranchId == r.BranchId && s.BusinessDay == day).CountAsync(ct) + 1;
 
         var nozzles = await db.Nozzles.AsNoTracking()

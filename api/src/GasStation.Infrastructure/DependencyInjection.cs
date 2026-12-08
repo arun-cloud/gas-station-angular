@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<IUserAdminService, UserAdminService>();
         services.AddScoped<IBranchAccessService, BranchAccessService>();
         services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddScoped<GasStation.Application.Stock.ISupplierNames, SupplierNames>();
         services.AddScoped<DbSeeder>();
         return services;
     }

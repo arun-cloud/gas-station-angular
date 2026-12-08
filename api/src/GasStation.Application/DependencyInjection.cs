@@ -9,6 +9,8 @@ using GasStation.Application.Sales;
 using GasStation.Application.Shifts;
 using GasStation.Application.Cash;
 using GasStation.Application.Maintenance;
+using GasStation.Application.Stock;
+using GasStation.Application.Reconciliation;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GasStation.Application;
@@ -30,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<IShiftService, ShiftService>();
         services.AddScoped<ICashService, CashService>();
         services.AddScoped<IMaintenanceService, MaintenanceService>();
+        services.AddScoped<IStockService, StockService>();
+        services.AddScoped<IReconciliationService, ReconciliationService>();
         return services;
     }
 }

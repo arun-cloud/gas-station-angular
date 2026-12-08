@@ -1,0 +1,130 @@
+using GasStation.Application.Common;
+using GasStation.Application.Equipment;
+using GasStation.Application.Sales;
+using GasStation.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace GasStation.Application.Stock;
+
+/// <summary>Tank dips and fuel deliveries: the physical side of wet stock.</summary>
+public sealed class StockService(
+    IAppDbContext db, IBranchAccessService access, ICurrentUser user, IUserDirectory users, ISupplierNames suppliers,
+    TimeProvider clock) : IStockService
+{
+    public async Task<PagedResult<TankDipDto>> ListDipsAsync(StockQuery q, CancellationToken ct = default)
+    {
+        await access.EnsureAccessAsync(q.BranchId, ct);
+        var (from, to) = await WindowAsync(q, ct);
+        var query = db.TankDips.AsNoTracking().Include(d => d.Tank).ThenInclude(t => t!.FuelProduct).Where(d => d.BranchId == q.BranchId);
+        if (q.TankId is not null) query = query.Where(d => d.TankId == q.TankId);
+        if (from is not null) query = query.Where(d => d.MeasuredAt >= from);
+        if (to is not null) query = query.Where(d => d.MeasuredAt < to);
+        var total = await query.CountAsync(ct);
+        var page = await query.OrderByDescending(d => d.MeasuredAt).Skip((q.SafePage - 1) * q.SafePageSize).Take(q.SafePageSize).ToListAsync(ct);
+        var names = await users.GetNamesAsync(page.Where(d => d.CreatedBy is not null).Select(d => d.CreatedBy!.Value), ct);
+        return new PagedResult<TankDipDto>(page.Select(d => Map(d, names)).ToList(), q.SafePage, q.SafePageSize, total);
+    }
+
+    public async Task<TankDipDto> RecordDipAsync(RecordDipRequest r, CancellationToken ct = default)
+    {
+        var tank = await db.Tanks.Include(t => t.FuelProduct).FirstOrDefaultAsync(t => t.Id == r.TankId, ct)
+            ?? throw new NotFoundException("Tank", r.TankId);
+        await access.EnsureAccessAsync(tank.BranchId, ct);
+        if (r.AdjustBook && !(user.Role is Domain.Enums.UserRole.Manager or Domain.Enums.UserRole.Admin))
+            throw new ForbiddenException("Only a manager can reset book stock to a dip.");
+        if (r.MeasuredLitres > tank.Capacity)
+            throw new BusinessRuleException($"The tank holds at most {tank.Capacity:0} litres. Check the reading.");
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        var at = r.MeasuredAt?.ToUniversalTime() ?? now;
+        if (at > now.AddMinutes(5)) throw new BusinessRuleException("A dip cannot be dated in the future.");
+
+        // Book stock at the dip moment: current book minus sales and deliveries booked since then.
+        var book = tank.CurrentLevel;
+        if (at < now.AddMinutes(-1))
+        {
+            var soldSince = (await db.SaleInvoiceLines.AsNoTracking()
+                .Where(l => l.TankId == tank.Id && db.SaleInvoices.Any(i => i.Id == l.InvoiceId && i.Status == InvoiceStatus.Completed && i.IssuedAt > at))
+                .Select(l => l.Quantity).ToListAsync(ct)).Sum();
+            var receivedSince = (await db.FuelDeliveries.AsNoTracking()
+                .Where(d => d.TankId == tank.Id && d.DeliveredAt > at).Select(d => d.ReceivedLitres).ToListAsync(ct)).Sum();
+            book = book + soldSince - receivedSince;
+        }
+
+        var dip = new TankDip
+        {
+            BranchId = tank.BranchId, TankId = tank.Id, MeasuredAt = at, MeasuredLitres = Vat.Litres(r.MeasuredLitres),
+            DipHeightMm = r.DipHeightMm, WaterLitres = Vat.Litres(r.WaterLitres), BookLitres = Vat.Litres(book),
+            BookAdjusted = r.AdjustBook, Note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim(), Tank = tank,
+        };
+        if (r.AdjustBook) tank.CurrentLevel += dip.MeasuredLitres - dip.BookLitres;
+        db.TankDips.Add(dip);
+        await db.SaveChangesAsync(ct);
+        return Map(dip, await users.GetNamesAsync(dip.CreatedBy is { } by ? [by] : [], ct));
+    }
+
+    public async Task<PagedResult<FuelDeliveryDto>> ListDeliveriesAsync(StockQuery q, CancellationToken ct = default)
+    {
+        await access.EnsureAccessAsync(q.BranchId, ct);
+        var (from, to) = await WindowAsync(q, ct);
+        var query = db.FuelDeliveries.AsNoTracking().Include(d => d.Tank).ThenInclude(t => t!.FuelProduct).Where(d => d.BranchId == q.BranchId);
+        if (q.TankId is not null) query = query.Where(d => d.TankId == q.TankId);
+        if (from is not null) query = query.Where(d => d.DeliveredAt >= from);
+        if (to is not null) query = query.Where(d => d.DeliveredAt < to);
+        var total = await query.CountAsync(ct);
+        var page = await query.OrderByDescending(d => d.DeliveredAt).Skip((q.SafePage - 1) * q.SafePageSize).Take(q.SafePageSize).ToListAsync(ct);
+        var names = await users.GetNamesAsync(page.Where(d => d.CreatedBy is not null).Select(d => d.CreatedBy!.Value), ct);
+        var supplierNames = await suppliers.GetAsync(page.Where(d => d.SupplierId is not null).Select(d => d.SupplierId!.Value), ct);
+        return new PagedResult<FuelDeliveryDto>(page.Select(d => Map(d, names, supplierNames)).ToList(), q.SafePage, q.SafePageSize, total);
+    }
+
+    public async Task<FuelDeliveryDto> ReceiveDeliveryAsync(ReceiveDeliveryRequest r, CancellationToken ct = default)
+    {
+        var tank = await db.Tanks.Include(t => t.FuelProduct).FirstOrDefaultAsync(t => t.Id == r.TankId, ct)
+            ?? throw new NotFoundException("Tank", r.TankId);
+        await access.EnsureAccessAsync(tank.BranchId, ct);
+        if (!tank.IsActive) throw new BusinessRuleException("This tank is inactive.");
+        var received = Vat.Litres(r.ReceivedLitres);
+        if (tank.CurrentLevel + received > tank.Capacity * 1.02m)
+            throw new BusinessRuleException($"Book stock would reach {tank.CurrentLevel + received:0} litres, above the tank's {tank.Capacity:0}. Record a dip first if book stock is wrong.");
+        var note = r.DeliveryNoteNumber.Trim();
+        if (await db.FuelDeliveries.AnyAsync(d => d.BranchId == tank.BranchId && d.DeliveryNoteNumber == note, ct))
+            throw new ConflictException("This delivery note is already recorded at this branch.");
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        var at = r.DeliveredAt?.ToUniversalTime() ?? now;
+        if (at > now.AddMinutes(5)) throw new BusinessRuleException("A delivery cannot be dated in the future.");
+
+        var d = new FuelDelivery
+        {
+            BranchId = tank.BranchId, TankId = tank.Id, DeliveredAt = at, DeliveryNoteNumber = note,
+            NoteLitres = Vat.Litres(r.NoteLitres), ReceivedLitres = received,
+            TruckPlate = Trim(r.TruckPlate), DriverName = Trim(r.DriverName), UnitCost = r.UnitCost, Note = Trim(r.Note), Tank = tank,
+        };
+        tank.CurrentLevel += received;
+        db.FuelDeliveries.Add(d);
+        await db.SaveChangesAsync(ct);
+        return Map(d, await users.GetNamesAsync(d.CreatedBy is { } by ? [by] : [], ct), new Dictionary<Guid, string>());
+    }
+
+    private async Task<(DateTime? From, DateTime? To)> WindowAsync(StockQuery q, CancellationToken ct)
+    {
+        if (q.From is null && q.To is null) return (null, null);
+        var s = await BusinessDay.LoadSettingsAsync(db, ct);
+        DateTime? from = q.From is { } f ? BusinessDay.Window(f, s.TimeZone, s.BusinessDayCutoff).StartUtc : null;
+        DateTime? to = q.To is { } t ? BusinessDay.Window(t, s.TimeZone, s.BusinessDayCutoff).EndUtc : null;
+        return (from, to);
+    }
+
+    private static TankDipDto Map(TankDip d, IReadOnlyDictionary<Guid, string> names) => new(
+        d.Id, d.TankId, d.Tank!.Number, d.Tank.FuelProduct!.ToDto(), d.MeasuredAt, d.MeasuredLitres, d.DipHeightMm, d.WaterLitres,
+        d.BookLitres, d.MeasuredLitres - d.BookLitres, d.BookAdjusted, d.Note, d.CreatedBy is { } by ? names.GetValueOrDefault(by, "—") : "—");
+
+    private static FuelDeliveryDto Map(FuelDelivery d, IReadOnlyDictionary<Guid, string> names, IReadOnlyDictionary<Guid, string> supplierNames) => new(
+        d.Id, d.TankId, d.Tank!.Number, d.Tank.FuelProduct!.ToDto(), d.DeliveredAt, d.DeliveryNoteNumber, d.NoteLitres, d.ReceivedLitres,
+        d.NoteLitres - d.ReceivedLitres, d.TruckPlate, d.DriverName, d.SupplierId,
+        d.SupplierId is { } sid ? supplierNames.GetValueOrDefault(sid) : null, d.PurchaseOrderId, d.UnitCost, d.Note,
+        d.CreatedBy is { } by ? names.GetValueOrDefault(by, "—") : "—");
+
+    private static string? Trim(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+}
