@@ -83,6 +83,12 @@ const DATE_FORMATS = ['dd/MM/yyyy', 'yyyy-MM-dd', 'MM/dd/yyyy'] as const;
             <span id="s-cvt-h" class="hint">{{ 'settings.cashToleranceHint' | t }}</span>
             <app-field-error [control]="form.controls.cashVarianceTolerance" [server]="serverErrors()['cashVarianceTolerance']" />
           </div>
+          <div class="field">
+            <label for="s-wst">{{ 'settings.wetTolerance' | t }}</label>
+            <input id="s-wst" class="input num" type="number" step="0.01" min="0" max="10" formControlName="wetStockTolerancePercent" dir="ltr" aria-describedby="s-wst-h" />
+            <span id="s-wst-h" class="hint">{{ 'settings.wetToleranceHint' | t }}</span>
+            <app-field-error [control]="form.controls.wetStockTolerancePercent" [server]="serverErrors()['wetStockTolerancePercent']" />
+          </div>
           <label class="check"><input type="checkbox" formControlName="requireOpenShiftForSales" /> {{ 'settings.requireShift' | t }}</label>
           <div class="field">
             <label for="s-vd">{{ 'settings.volumeDecimals' | t }}</label>
@@ -123,6 +129,7 @@ export class GeneralSettingsPage {
     calibrationIntervalDays: [180, [Validators.required, Validators.min(1), Validators.max(1095)]],
     requireOpenShiftForSales: [true],
     cashVarianceTolerance: [5, [Validators.required, Validators.min(0), Validators.max(10000)]],
+    wetStockTolerancePercent: [0.5, [Validators.required, Validators.min(0), Validators.max(10)]],
   });
 
   constructor() {

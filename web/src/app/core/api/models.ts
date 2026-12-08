@@ -97,6 +97,7 @@ export interface CompanySettings {
   calibrationIntervalDays: number;
   requireOpenShiftForSales: boolean;
   cashVarianceTolerance: number;
+  wetStockTolerancePercent: number;
   updatedAt: string;
 }
 
@@ -455,4 +456,104 @@ export interface MaintenanceLog {
   resolution: string | null;
   vendor: string | null;
   cost: number | null;
+}
+
+// ---------- Phase 5: dips, deliveries, wet stock, reconciliation ----------
+
+export interface TankDip {
+  id: string;
+  tankId: string;
+  tankNumber: number;
+  fuelProduct: FuelProduct;
+  measuredAt: string;
+  measuredLitres: number;
+  dipHeightMm: number | null;
+  waterLitres: number;
+  bookLitres: number;
+  variance: number;
+  bookAdjusted: boolean;
+  note: string | null;
+  by: string;
+}
+
+export interface FuelDelivery {
+  id: string;
+  tankId: string;
+  tankNumber: number;
+  fuelProduct: FuelProduct;
+  deliveredAt: string;
+  deliveryNoteNumber: string;
+  noteLitres: number;
+  receivedLitres: number;
+  shortLitres: number;
+  truckPlate: string | null;
+  driverName: string | null;
+  supplierId: string | null;
+  supplierName: string | null;
+  purchaseOrderId: string | null;
+  unitCost: number | null;
+  note: string | null;
+  by: string;
+}
+
+export type StockFlag = 'Ok' | 'Loss' | 'Gain';
+
+export interface WetStockPeriod {
+  tankId: string;
+  tankNumber: number;
+  fuelProduct: FuelProduct;
+  from: string;
+  to: string;
+  openingLitres: number;
+  deliveredLitres: number;
+  soldLitres: number;
+  expectedLitres: number;
+  closingLitres: number;
+  varianceLitres: number;
+  variancePercent: number | null;
+  waterLitres: number;
+  flag: StockFlag;
+}
+
+export interface DayShift {
+  id: string;
+  number: number;
+  status: ShiftStatus;
+  expectedCash: number | null;
+  countedCash: number | null;
+  cashVariance: number | null;
+  meterLitres: number;
+  invoicedLitres: number;
+}
+
+export interface DayReconciliation {
+  branchId: string;
+  businessDay: string;
+  isClosed: boolean;
+  closedAt: string | null;
+  closedBy: string | null;
+  notes: string | null;
+  sales: SalesSummary;
+  shifts: DayShift[];
+  meterLitres: number;
+  invoicedLitres: number;
+  unbilledLitres: number;
+  expectedCash: number;
+  countedCash: number;
+  cashVariance: number;
+  bankedAmount: number;
+  deliveredLitres: number;
+  deliveries: number;
+  wetStock: WetStockPeriod[];
+  blockers: string[];
+  wetStockTolerancePercent: number;
+}
+
+export interface DayCloseListItem {
+  businessDay: string;
+  closedAt: string;
+  closedBy: string;
+  invoiceCount: number;
+  salesTotal: number;
+  cashVariance: number;
 }

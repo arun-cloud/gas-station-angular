@@ -21,6 +21,12 @@ export const routes: Routes = [
         canActivate: [roleGuard('Admin', 'Manager')],
         loadComponent: () => import('./features/cash/cash').then((m) => m.CashOffice),
       },
+      { path: 'stock', loadComponent: () => import('./features/stock/stock').then((m) => m.StockPage) },
+      {
+        path: 'reconciliation',
+        canActivate: [roleGuard('Admin', 'Manager')],
+        loadComponent: () => import('./features/reconciliation/reconciliation').then((m) => m.ReconciliationPage),
+      },
       { path: 'maintenance', loadComponent: () => import('./features/maintenance/maintenance').then((m) => m.MaintenancePage) },
       { path: 'station', loadComponent: () => import('./features/station/station').then((m) => m.Station) },
       { path: 'prices', loadComponent: () => import('./features/prices/prices').then((m) => m.Prices) },
