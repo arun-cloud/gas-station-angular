@@ -1,0 +1,80 @@
+/* Shared by suppliers, purchase orders, payables and expenses. */
+.stack { display: grid; gap: var(--s-4); }
+.hint, .muted { color: var(--asphalt-muted); }
+.hint { font-size: var(--step--1); }
+.neg { color: var(--halt); }
+small { font-size: var(--step--1); }
+.alert { padding: var(--s-3) var(--s-4); border-radius: var(--radius-control); background: var(--halt-soft); color: var(--halt); }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { font-weight: 500; font-size: var(--step--1); margin-block-end: var(--s-2); }
+.radios { display: flex; flex-wrap: wrap; gap: var(--s-5); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--s-3); }
+.big-in { font-family: var(--font-sign); font-size: var(--step-3); font-weight: 600; }
+.code { font-family: var(--font-sign); font-weight: 600; letter-spacing: 0.02em; }
+.actions { white-space: nowrap; .btn + .btn { margin-inline-start: var(--s-2); } }
+.closed-note { margin-block-end: var(--s-4); }
+.sec-h { font-size: var(--step-1); margin-block: var(--s-6) var(--s-3); }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--s-5); }
+.swatch { display: inline-block; inline-size: 0.7rem; block-size: 0.7rem; border-radius: 2px; vertical-align: middle; margin-inline-end: var(--s-2); }
+tr.voided td { color: var(--asphalt-muted); text-decoration: line-through; .status, small, .btn { text-decoration: none; } }
+
+.filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-block-end: var(--s-4);
+  select, input { inline-size: auto; min-inline-size: 12rem; } .search input { min-inline-size: 18rem; } }
+.tabs {
+  display: inline-flex; border: 1px solid var(--kerb); border-radius: var(--radius-control); overflow: hidden; margin-block-end: var(--s-4);
+  button { min-block-size: 2.75rem; padding: 0 var(--s-4); font: inherit; border: 0; background: var(--lane); color: var(--asphalt); cursor: pointer;
+    & + button { border-inline-start: 1px solid var(--kerb); } &.on { background: var(--canopy); color: var(--lane); } }
+}
+.pager { display: flex; align-items: center; justify-content: end; gap: var(--s-3); margin-block-start: var(--s-4); }
+
+/* Dark board strip: one amber key figure, quieter companions. */
+.board {
+  display: flex; flex-wrap: wrap; margin-block-end: var(--s-5);
+  background: var(--canopy-strong); border-radius: var(--radius-panel); border-block-end: 4px solid var(--amber); overflow: hidden;
+}
+.cell { display: grid; align-content: start; gap: var(--s-1); padding: var(--s-5); & + & { border-inline-start: 1px solid rgb(255 255 255 / 0.08); } }
+.cell--end { margin-inline-start: auto; justify-items: start; }
+.lbl { color: var(--canopy-soft); font-size: var(--step--1); }
+.val { font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--amber); font-size: clamp(2.6rem, 5vw, 3.6rem); text-shadow: 0 0 14px rgb(242 169 0 / 0.3); }
+.val--small { color: var(--lane); font-size: var(--step-3); text-shadow: none; }
+.val--alarm { color: #ff8a80; }
+.board--split { flex-wrap: nowrap; .cat-bars { flex: 1; } }
+@media (max-width: 48rem) { .board--split { flex-wrap: wrap; .cell + .cell { border-inline-start: 0; border-block-start: 1px solid rgb(255 255 255 / 0.08); } } }
+
+/* Expenses by category: plain bars on the board, largest first. */
+.cat-bars { list-style: none; margin: 0; display: grid; gap: var(--s-2); align-content: center; min-inline-size: 18rem;
+  li { display: grid; grid-template-columns: minmax(6rem, 9rem) 1fr auto; align-items: center; gap: var(--s-3); color: var(--lane); }
+  .cb-name { font-size: var(--step--1); }
+  .cb-bar { block-size: 0.6rem; background: rgb(255 255 255 / 0.08); border-radius: 2px; overflow: hidden;
+    span { display: block; block-size: 100%; background: var(--canopy-soft); } }
+  .cb-val { font-family: var(--font-sign); font-weight: 600; } }
+
+/* Received-of-ordered gauge in the orders table. */
+.gauge { display: inline-block; vertical-align: middle; inline-size: 5rem; block-size: 0.5rem; margin-inline-end: var(--s-2);
+  background: var(--concrete); border: 1px solid var(--kerb); border-radius: 2px; overflow: hidden;
+  span { display: block; block-size: 100%; background: var(--canopy); } }
+.small { font-size: var(--step--1); }
+
+/* Order lines fill like tanks: a bar per fuel in the fuel's colour. */
+.fill-lines { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-3); }
+.fill-lines li { padding: var(--s-4); background: var(--lane); border: 1px solid var(--kerb); border-radius: var(--radius-control); display: grid; gap: var(--s-2); }
+.fl-head, .fl-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3); }
+.fl-head > span:first-child { font-weight: 600; }
+.fl-foot { font-size: var(--step--1); color: var(--asphalt-muted); strong { color: var(--asphalt); } }
+.fl-bar { block-size: 1.25rem; background: var(--concrete); border: 1px solid var(--asphalt); border-radius: 3px; overflow: hidden;
+  span { display: block; block-size: 100%; border-inline-end: 2px solid var(--asphalt); } }
+
+/* Order line editor in the new-order sheet. */
+.lines { display: grid; gap: var(--s-3); }
+.line { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: var(--s-2); align-items: end; padding-block-end: var(--s-3); border-block-end: 1px dashed var(--kerb);
+  .rm { grid-column: 1 / -1; justify-self: start; } }
+@media (max-width: 30rem) { .line { grid-template-columns: 1fr; } }
+
+.sums { margin: 0; display: grid; gap: 2px; padding: var(--s-3) var(--s-4); background: var(--concrete); border-radius: var(--radius-control);
+  div { display: flex; justify-content: space-between; gap: var(--s-3); } dd { margin: 0; font-weight: 600; }
+  .grand { padding-block-start: var(--s-2); margin-block-start: var(--s-1); border-block-start: 1px solid var(--kerb);
+    dd { font-family: var(--font-sign); font-size: var(--step-2); } } }
+.payments { list-style: none; padding: 0; margin: 0; font-size: var(--step--1);
+  li { display: flex; justify-content: space-between; gap: var(--s-3); padding-block: var(--s-1); border-block-end: 1px solid var(--kerb); } }
+td .btn, td a.num, td > .num { white-space: nowrap; }
+.sub-ref { display: block; }

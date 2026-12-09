@@ -149,6 +149,24 @@
       <form [formGroup]="deliveryForm" (ngSubmit)="saveDelivery(e!.tank)" novalidate class="stack">
         <p class="sheet-sub">{{ 'station.tank' | t: { n: e!.tank.number } }}: {{ i18n.localName(e!.tank.fuelProduct) }}</p>
         @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
+        @if (ordersFor(e!.tank).length) {
+          <div class="field">
+            <label for="dv-po">{{ 'stock.againstOrder' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+            <select id="dv-po" class="input" formControlName="purchaseOrderId">
+              <option value="">{{ 'ap.noOrder' | t }}</option>
+              @for (o of ordersFor(e!.tank); track o.id) { <option [value]="o.id">{{ o.number }}: {{ o.supplierName }}</option> }
+            </select>
+          </div>
+        }
+        @if (!deliveryForm.controls.purchaseOrderId.value) {
+          <div class="field">
+            <label for="dv-sup">{{ 'po.supplier' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+            <select id="dv-sup" class="input" formControlName="supplierId">
+              <option value="">{{ 'stock.noSupplier' | t }}</option>
+              @for (s of suppliers.value()?.items; track s.id) { <option [value]="s.id">{{ i18n.localName(s) }}</option> }
+            </select>
+          </div>
+        }
         <div class="field">
           <label for="dv-no">{{ 'stock.noteNo' | t }}</label>
           <input id="dv-no" class="input num" formControlName="deliveryNoteNumber" dir="ltr" />

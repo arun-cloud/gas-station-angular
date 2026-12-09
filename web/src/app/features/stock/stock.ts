@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { ApiService, toProblem } from '../../core/api/api.service';
-import { FuelDelivery, PagedResult, Tank, TankDip } from '../../core/api/models';
+import { FuelDelivery, PagedResult, PurchaseOrderListItem, Tank, TankDip } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { FORMAT_PIPES } from '../../core/format/format';
 import { I18nService, TranslatePipe } from '../../core/i18n/i18n.service';
@@ -11,6 +11,7 @@ import { SessionStore } from '../../core/state/session-store';
 import { FieldError } from '../../shared/ui/field-error';
 import { ServerErrors, nullIfEmpty, readyToSubmit } from '../../shared/ui/form-utils';
 import { loadableFor } from '../../shared/ui/loadable';
+import { PurchasingApi } from '../purchasing/purchasing-api';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Sheet } from '../../shared/ui/sheet';
 import { StateView } from '../../shared/ui/state-view';
@@ -46,6 +47,16 @@ export class StockPage {
     () => (this.branchId() && this.tab() === 'deliveries' ? { b: this.branchId()!, p: this.page() } : null),
     (q) => this.api.get<PagedResult<FuelDelivery>>('/api/stock/deliveries', { branchId: q.b, page: q.p, pageSize: 20 }),
   );
+  private readonly purchasing = inject(PurchasingApi);
+  /** Suppliers and open orders, only needed by managers receiving deliveries. */
+  protected readonly suppliers = loadableFor(() => (this.auth.isManagerOrAdmin() ? 'active' : null), () => this.purchasing.suppliers({ active: true }));
+  protected readonly openOrders = loadableFor(
+    () => (this.branchId() && this.auth.isManagerOrAdmin() && this.editing()?.kind === 'delivery' ? this.branchId()! : null),
+    (b) => this.purchasing.orders({ branchId: b, receivable: true, page: 1 }),
+  );
+  protected ordersFor(tank: Tank): PurchaseOrderListItem[] {
+    return (this.openOrders.value()?.items ?? []).filter((o) => o.fuelCodes.split(', ').includes(tank.fuelProduct.code));
+  }
   protected readonly noTanks = computed(() => this.tanks.status() === 'ready' && !this.tanks.value()?.length);
   protected readonly current = computed(() => (this.tab() === 'dips' ? this.dips : this.deliveries));
   protected readonly empty = computed(() => {
@@ -77,6 +88,8 @@ export class StockPage {
     driverName: ['', Validators.maxLength(100)],
     unitCost: [null as number | null, Validators.min(0.0001)],
     note: ['', Validators.maxLength(300)],
+    purchaseOrderId: [''],
+    supplierId: [''],
   });
 
   protected setTab(t: Tab): void {
@@ -125,6 +138,7 @@ export class StockPage {
       tankId: tank.id, deliveryNoteNumber: v.deliveryNoteNumber.trim(), noteLitres: v.noteLitres, receivedLitres: v.receivedLitres,
       deliveredAt: v.deliveredAt ? new Date(v.deliveredAt).toISOString() : null, truckPlate: nullIfEmpty(v.truckPlate),
       driverName: nullIfEmpty(v.driverName), unitCost: v.unitCost === null ? null : Number(v.unitCost), note: nullIfEmpty(v.note),
+      purchaseOrderId: v.purchaseOrderId || null, supplierId: v.purchaseOrderId ? null : v.supplierId || null,
     }), 'stock.deliverySaved', 'deliveries');
   }
 

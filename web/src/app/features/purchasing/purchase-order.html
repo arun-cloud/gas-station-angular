@@ -1,0 +1,104 @@
+<app-state-view [status]="order.status()" [error]="order.error()" (retry)="order.reload()">
+  @if (order.value(); as o) {
+    <app-page-header [title]="o.number" [subtitle]="o.supplierName">
+      @if (o.status === 'PartiallyReceived') {
+        <button type="button" class="btn btn--quiet" (click)="complete()" [disabled]="sheet.busy()">{{ 'po.closeShort' | t }}</button>
+      }
+      @if (o.status === 'Open') {
+        <button type="button" class="btn btn--quiet" (click)="openCancel()">{{ 'po.cancel' | t }}</button>
+      }
+      @if (o.status !== 'Cancelled') {
+        <a class="btn" routerLink="/payables" [queryParams]="{ order: o.id }">{{ 'ap.record' | t }}</a>
+      }
+    </app-page-header>
+    @if (sheet.formError() && !cancelOpen()) { <p class="alert" role="alert">{{ sheet.formError() }}</p> }
+
+    <section class="board" [attr.aria-label]="'po.summary' | t">
+      <div class="cell cell--main">
+        <span class="lbl">{{ 'sales.total' | t }} <small>{{ session.settings()?.currency }}</small></span>
+        <span class="val num" dir="ltr">{{ o.total | money }}</span>
+      </div>
+      <div class="cell">
+        <span class="lbl">{{ 'po.net' | t }}</span>
+        <span class="val val--small num" dir="ltr">{{ o.netTotal | money }}</span>
+      </div>
+      <div class="cell">
+        <span class="lbl">{{ 'sales.vat' | t }}</span>
+        <span class="val val--small num" dir="ltr">{{ o.vatTotal | money }}</span>
+      </div>
+      <div class="cell cell--end">
+        <span [class]="statusClass(o.status)">{{ o.status | enumLabel: 'poStatus' }}</span>
+        <span class="lbl">{{ 'po.orderedBy' | t: { who: o.by, at: (o.orderedAt | dt) } }}</span>
+        @if (o.expectedOn) { <span class="lbl">{{ 'po.expectedOn' | t: { d: (o.expectedOn | d) } }}</span> }
+      </div>
+    </section>
+    @if (o.cancelReason) { <p class="closed-note"><strong>{{ 'po.cancelReason' | t }}:</strong> {{ o.cancelReason }}</p> }
+    @if (o.notes) { <p class="closed-note"><strong>{{ 'recon.notes' | t }}:</strong> {{ o.notes }}</p> }
+
+    <h2 class="sec-h" id="ln-h">{{ 'po.lines' | t }}</h2>
+    <ul class="fill-lines" aria-labelledby="ln-h">
+      @for (l of o.lines; track l.id) {
+        <li>
+          <div class="fl-head">
+            <span><span class="swatch" [style.background]="l.fuelProduct.colorHex" aria-hidden="true"></span>{{ i18n.localName(l.fuelProduct) }}</span>
+            <span class="num muted" dir="ltr">{{ l.unitCost }} × {{ l.orderedLitres | litres: 0 }} = {{ l.lineNet | money }}</span>
+          </div>
+          <div class="fl-bar" role="meter" aria-valuemin="0" [attr.aria-valuemax]="l.orderedLitres" [attr.aria-valuenow]="l.receivedLitres"
+               [attr.aria-label]="'po.receivedAria' | t: { fuel: i18n.localName(l.fuelProduct) }">
+            <span [style.inline-size.%]="share(l.orderedLitres, l.receivedLitres) * 100" [style.background]="l.fuelProduct.colorHex"></span>
+          </div>
+          <div class="fl-foot">
+            <span>{{ 'po.receivedL' | t }} <strong class="num" dir="ltr">{{ l.receivedLitres | litres: 0 }}</strong></span>
+            <span>{{ 'po.remainingL' | t }} <strong class="num" dir="ltr">{{ l.remainingLitres | litres: 0 }}</strong></span>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <div class="split">
+      <section aria-labelledby="dl-h">
+        <h2 class="sec-h" id="dl-h">{{ 'stock.deliveries' | t }}</h2>
+        @if (o.deliveries.length) {
+          <table class="data">
+            <thead><tr><th scope="col">{{ 'sales.time' | t }}</th><th scope="col">{{ 'stock.noteNo' | t }}</th><th scope="col">{{ 'maint.tank' | t }}</th><th scope="col" class="end">{{ 'stock.received' | t }}</th></tr></thead>
+            <tbody>
+              @for (d of o.deliveries; track d.id) {
+                <tr><td class="num">{{ d.deliveredAt | dt }}</td><td class="num">{{ d.deliveryNoteNumber }}</td><td>{{ 'station.tank' | t: { n: d.tankNumber } }}</td><td class="end num">{{ d.receivedLitres | litres: 0 }}</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else { <p class="muted">{{ 'po.noDeliveries' | t }}</p> }
+      </section>
+      <section aria-labelledby="iv-h">
+        <h2 class="sec-h" id="iv-h">{{ 'po.invoices' | t }}</h2>
+        @if (o.invoices.length) {
+          <table class="data">
+            <thead><tr><th scope="col">{{ 'ap.invoiceNo' | t }}</th><th scope="col" class="end">{{ 'sales.total' | t }}</th><th scope="col">{{ 'recon.status' | t }}</th></tr></thead>
+            <tbody>
+              @for (i of o.invoices; track i.id) {
+                <tr><td class="num">{{ i.invoiceNumber }}</td><td class="end num">{{ i.total | money }}</td><td>{{ i.status | enumLabel: 'apStatus' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else { <p class="muted">{{ 'po.noInvoices' | t }}</p> }
+      </section>
+    </div>
+    <p><a routerLink="/purchases">{{ 'po.back' | t }}</a></p>
+  }
+</app-state-view>
+
+<app-sheet [heading]="'po.cancel' | t" [open]="cancelOpen()" (closed)="cancelOpen.set(false)">
+  <form [formGroup]="reason" (ngSubmit)="cancel()" novalidate class="stack">
+    <p>{{ 'po.cancelExplain' | t }}</p>
+    @if (sheet.formError()) { <p class="alert" role="alert">{{ sheet.formError() }}</p> }
+    <div class="field">
+      <label for="pc-r">{{ 'sales.voidReason' | t }}</label>
+      <input id="pc-r" class="input" formControlName="reason" />
+      <app-field-error [control]="reason.controls.reason" [server]="sheet.serverErrors()['reason']" />
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn--danger" [disabled]="sheet.busy()">{{ 'po.cancel' | t }}</button>
+      <button type="button" class="btn btn--quiet" (click)="cancelOpen.set(false)">{{ 'common.back' | t }}</button>
+    </div>
+  </form>
+</app-sheet>

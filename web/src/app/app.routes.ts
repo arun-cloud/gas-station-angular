@@ -27,6 +27,31 @@ export const routes: Routes = [
         canActivate: [roleGuard('Admin', 'Manager')],
         loadComponent: () => import('./features/reconciliation/reconciliation').then((m) => m.ReconciliationPage),
       },
+      {
+        path: 'suppliers',
+        canActivate: [roleGuard('Admin', 'Manager')],
+        loadComponent: () => import('./features/purchasing/suppliers').then((m) => m.SuppliersPage),
+      },
+      {
+        path: 'purchases',
+        canActivate: [roleGuard('Admin', 'Manager')],
+        loadComponent: () => import('./features/purchasing/purchases').then((m) => m.PurchasesPage),
+      },
+      {
+        path: 'purchases/:id',
+        canActivate: [roleGuard('Admin', 'Manager')],
+        loadComponent: () => import('./features/purchasing/purchase-order').then((m) => m.PurchaseOrderPage),
+      },
+      {
+        path: 'payables',
+        canActivate: [roleGuard('Admin', 'Manager')],
+        loadComponent: () => import('./features/purchasing/payables').then((m) => m.PayablesPage),
+      },
+      {
+        path: 'expenses',
+        canActivate: [roleGuard('Admin', 'Manager')],
+        loadComponent: () => import('./features/purchasing/expenses').then((m) => m.ExpensesPage),
+      },
       { path: 'maintenance', loadComponent: () => import('./features/maintenance/maintenance').then((m) => m.MaintenancePage) },
       { path: 'station', loadComponent: () => import('./features/station/station').then((m) => m.Station) },
       { path: 'prices', loadComponent: () => import('./features/prices/prices').then((m) => m.Prices) },

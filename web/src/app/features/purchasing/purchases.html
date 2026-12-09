@@ -1,0 +1,128 @@
+@if (session.branch(); as branch) {
+  <app-page-header [title]="'po.title' | t" [subtitle]="i18n.localName(branch)">
+    <button type="button" class="btn" (click)="openNew()">{{ 'po.new' | t }}</button>
+  </app-page-header>
+
+  <div class="filter-row">
+    <label>
+      <span class="visually-hidden">{{ 'recon.status' | t }}</span>
+      <select class="input" (change)="setStatus($any($event.target).value)">
+        <option value="">{{ 'users.filterAll' | t }}</option>
+        @for (s of statuses; track s) { <option [value]="s">{{ s | enumLabel: 'poStatus' }}</option> }
+      </select>
+    </label>
+  </div>
+
+  <app-state-view [status]="orders.status()" [error]="orders.error()" [empty]="empty()" [emptyText]="'po.empty' | t" (retry)="orders.reload()">
+    <button empty-action type="button" class="btn" (click)="openNew()">{{ 'po.new' | t }}</button>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'po.number' | t }}</th>
+            <th scope="col">{{ 'po.supplier' | t }}</th>
+            <th scope="col">{{ 'po.fuels' | t }}</th>
+            <th scope="col">{{ 'po.ordered' | t }}</th>
+            <th scope="col">{{ 'po.expected' | t }}</th>
+            <th scope="col">{{ 'po.receivedOf' | t }}</th>
+            <th scope="col" class="end">{{ 'sales.total' | t }}</th>
+            <th scope="col">{{ 'recon.status' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of orders.value()?.items; track o.id) {
+            <tr>
+              <td><a [routerLink]="['/purchases', o.id]" class="num">{{ o.number }}</a></td>
+              <td>{{ o.supplierName }}</td>
+              <td>{{ fuelName(o.fuelCodes) }}</td>
+              <td class="num">{{ o.orderedAt | d }}</td>
+              <td class="num">{{ o.expectedOn ? (o.expectedOn | d) : '' }}</td>
+              <td>
+                <span class="gauge" aria-hidden="true"><span [style.inline-size.%]="share(o.orderedLitres, o.receivedLitres) * 100"></span></span>
+                <span class="num small" dir="ltr">{{ o.receivedLitres | litres: 0 }} / {{ o.orderedLitres | litres: 0 }}</span>
+              </td>
+              <td class="end num">{{ o.total | money }}</td>
+              <td><span [class]="statusClass(o.status)">{{ o.status | enumLabel: 'poStatus' }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if ((orders.value()?.totalPages ?? 0) > 1) {
+      <nav class="pager" [attr.aria-label]="'common.pagination' | t">
+        <button type="button" class="btn btn--quiet btn--small" [disabled]="page() <= 1" (click)="page.set(page() - 1)">{{ 'common.previous' | t }}</button>
+        <span>{{ 'common.pageOf' | t: { page: page(), total: orders.value()!.totalPages } }}</span>
+        <button type="button" class="btn btn--quiet btn--small" [disabled]="page() >= orders.value()!.totalPages" (click)="page.set(page() + 1)">{{ 'common.next' | t }}</button>
+      </nav>
+    }
+  </app-state-view>
+
+  <app-sheet [heading]="'po.new' | t" [open]="sheetOpen()" (closed)="sheetOpen.set(false)">
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate class="stack">
+      @if (sheet.formError()) { <p class="alert" role="alert">{{ sheet.formError() }}</p> }
+      <div class="field">
+        <label for="po-sup">{{ 'po.supplier' | t }}</label>
+        <select id="po-sup" class="input" formControlName="supplierId">
+          <option value="" disabled>{{ 'po.pickSupplier' | t }}</option>
+          @for (s of suppliers.value()?.items; track s.id) { <option [value]="s.id">{{ i18n.localName(s) }}</option> }
+        </select>
+        <app-field-error [control]="form.controls.supplierId" [server]="sheet.serverErrors()['supplierId']" />
+        @if (suppliers.status() === 'ready' && !suppliers.value()?.items?.length) {
+          <span class="hint">{{ 'po.noSuppliers' | t }} <a routerLink="/suppliers">{{ 'sup.add' | t }}</a></span>
+        }
+      </div>
+
+      <fieldset class="lines">
+        <legend>{{ 'po.lines' | t }}</legend>
+        @for (l of lines.controls; track l; let i = $index) {
+          <div class="line" [formGroup]="l">
+            <div class="field">
+              <label [for]="'pl-f' + i">{{ 'sales.pickGrade' | t }}</label>
+              <select class="input" [id]="'pl-f' + i" formControlName="fuelProductId">
+                @for (f of activeFuels(); track f.id) { <option [value]="f.id">{{ i18n.localName(f) }}</option> }
+              </select>
+            </div>
+            <div class="field">
+              <label [for]="'pl-l' + i">{{ 'sales.litres' | t }}</label>
+              <input class="input num" [id]="'pl-l' + i" type="number" min="1" step="1" formControlName="orderedLitres" dir="ltr" />
+              <app-field-error [control]="l.controls.orderedLitres" />
+            </div>
+            <div class="field">
+              <label [for]="'pl-c' + i">{{ 'stock.unitCost' | t }}</label>
+              <input class="input num" [id]="'pl-c' + i" type="number" min="0" step="0.0001" formControlName="unitCost" dir="ltr" />
+              <app-field-error [control]="l.controls.unitCost" />
+            </div>
+            @if (lines.length > 1) {
+              <button type="button" class="btn btn--quiet btn--small rm" (click)="removeLine(i)">{{ 'po.removeLine' | t }}<span class="visually-hidden"> {{ i + 1 }}</span></button>
+            }
+          </div>
+        }
+        @if (lines.length < activeFuels().length) {
+          <button type="button" class="btn btn--quiet btn--small" (click)="addLine()">{{ 'po.addLine' | t }}</button>
+        }
+        <app-field-error [control]="form.controls.lines" [server]="sheet.serverErrors()['lines']" />
+      </fieldset>
+
+      <dl class="sums" aria-live="polite">
+        <div><dt>{{ 'po.net' | t }}</dt><dd class="num" dir="ltr">{{ totals().net | money }}</dd></div>
+        <div><dt>{{ 'sales.vat' | t }}</dt><dd class="num" dir="ltr">{{ totals().vat | money }}</dd></div>
+        <div class="grand"><dt>{{ 'sales.total' | t }} <small>{{ session.settings()?.currency }}</small></dt><dd class="num" dir="ltr">{{ totals().total | money }}</dd></div>
+      </dl>
+
+      <div class="field">
+        <label for="po-exp">{{ 'po.expected' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+        <input id="po-exp" class="input num" type="date" formControlName="expectedOn" dir="ltr" />
+      </div>
+      <div class="field">
+        <label for="po-notes">{{ 'recon.notes' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+        <input id="po-notes" class="input" formControlName="notes" />
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn" [disabled]="sheet.busy()">{{ 'po.place' | t }}</button>
+        <button type="button" class="btn btn--quiet" (click)="sheetOpen.set(false)">{{ 'common.cancel' | t }}</button>
+      </div>
+    </form>
+  </app-sheet>
+} @else {
+  <app-branch-required />
+}

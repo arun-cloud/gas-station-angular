@@ -114,6 +114,8 @@ public sealed record SupplierInvoiceQuery : PageQuery
     public SupplierInvoiceStatus? Status { get; init; }
     /// <summary>Only unpaid or part-paid invoices past their due date.</summary>
     public bool? Overdue { get; init; }
+    /// <summary>Only invoices with something left to pay.</summary>
+    public bool? Open { get; init; }
 }
 
 public interface ISupplierInvoiceService

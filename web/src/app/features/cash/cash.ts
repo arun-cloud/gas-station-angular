@@ -15,7 +15,7 @@ import { Sheet } from '../../shared/ui/sheet';
 import { StateView } from '../../shared/ui/state-view';
 import { ToastService } from '../../shared/ui/toast';
 
-const KINDS: readonly CashMovementKind[] = ['FloatIssued', 'Drop', 'ShiftHandover', 'BankDeposit', 'Adjustment'];
+const KINDS: readonly CashMovementKind[] = ['FloatIssued', 'Drop', 'ShiftHandover', 'BankDeposit', 'SupplierPayment', 'Expense', 'Adjustment'];
 
 /** Cash office: the branch safe balance, its ledger, bank deposits and corrections. */
 @Component({

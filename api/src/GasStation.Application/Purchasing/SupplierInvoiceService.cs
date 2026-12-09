@@ -27,6 +27,8 @@ public sealed class SupplierInvoiceService(IAppDbContext db, IBranchAccessServic
         var query = db.SupplierInvoices.AsNoTracking().Where(i => i.BranchId == q.BranchId);
         if (q.SupplierId is { } sid) query = query.Where(i => i.SupplierId == sid);
         if (q.Status is { } st) query = query.Where(i => i.Status == st);
+        if (q.Open == true)
+            query = query.Where(i => i.Status == SupplierInvoiceStatus.Unpaid || i.Status == SupplierInvoiceStatus.PartiallyPaid);
         if (q.Overdue == true)
             query = query.Where(i => (i.Status == SupplierInvoiceStatus.Unpaid || i.Status == SupplierInvoiceStatus.PartiallyPaid) && i.DueDate < today);
         if (!string.IsNullOrWhiteSpace(q.Search)) query = query.Where(i => i.InvoiceNumber.Contains(q.Search.Trim()));

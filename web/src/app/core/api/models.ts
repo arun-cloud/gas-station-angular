@@ -415,7 +415,7 @@ export interface ClosingReading {
   testLitres: number;
 }
 
-export type CashMovementKind = 'FloatIssued' | 'Drop' | 'ShiftHandover' | 'BankDeposit' | 'Adjustment';
+export type CashMovementKind = 'FloatIssued' | 'Drop' | 'ShiftHandover' | 'BankDeposit' | 'Adjustment' | 'SupplierPayment' | 'Expense';
 
 export interface CashMovement {
   id: string;
@@ -556,4 +556,138 @@ export interface DayCloseListItem {
   invoiceCount: number;
   salesTotal: number;
   cashVariance: number;
+}
+
+// ---------- Phase 6: suppliers, purchases, payables, expenses ----------
+
+export interface Supplier {
+  id: string;
+  code: string;
+  name: string;
+  nameAr: string | null;
+  vatNumber: string | null;
+  contactName: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  paymentTermsDays: number;
+  isActive: boolean;
+  outstanding: number;
+  overdue: number;
+}
+
+export type PurchaseOrderStatus = 'Open' | 'PartiallyReceived' | 'Received' | 'Cancelled';
+
+export interface PurchaseOrderLine {
+  id: string;
+  fuelProduct: FuelProduct;
+  orderedLitres: number;
+  unitCost: number;
+  receivedLitres: number;
+  remainingLitres: number;
+  lineNet: number;
+}
+
+export interface PurchaseOrder {
+  id: string;
+  branchId: string;
+  number: string;
+  supplierId: string;
+  supplierName: string;
+  orderedAt: string;
+  expectedOn: string | null;
+  status: PurchaseOrderStatus;
+  netTotal: number;
+  vatTotal: number;
+  total: number;
+  notes: string | null;
+  cancelReason: string | null;
+  lines: PurchaseOrderLine[];
+  deliveries: { id: string; deliveredAt: string; deliveryNoteNumber: string; tankNumber: number; receivedLitres: number }[];
+  invoices: { id: string; invoiceNumber: string; total: number; status: SupplierInvoiceStatus }[];
+  by: string;
+}
+
+export interface PurchaseOrderListItem {
+  id: string;
+  number: string;
+  supplierId: string;
+  supplierName: string;
+  orderedAt: string;
+  expectedOn: string | null;
+  status: PurchaseOrderStatus;
+  total: number;
+  orderedLitres: number;
+  receivedLitres: number;
+  fuelCodes: string;
+}
+
+export type SupplierInvoiceStatus = 'Unpaid' | 'PartiallyPaid' | 'Paid' | 'Cancelled';
+
+export interface SupplierPayment {
+  id: string;
+  paidAt: string;
+  amount: number;
+  method: string;
+  reference: string | null;
+  note: string | null;
+  by: string;
+}
+
+export interface SupplierInvoice {
+  id: string;
+  branchId: string;
+  supplierId: string;
+  supplierName: string;
+  purchaseOrderId: string | null;
+  purchaseOrderNumber: string | null;
+  invoiceNumber: string;
+  invoiceDate: string;
+  dueDate: string;
+  netAmount: number;
+  vatAmount: number;
+  total: number;
+  paidAmount: number;
+  balance: number;
+  status: SupplierInvoiceStatus;
+  isOverdue: boolean;
+  notes: string | null;
+  cancelReason: string | null;
+  payments: SupplierPayment[];
+}
+
+export interface Payables {
+  outstanding: number;
+  overdue: number;
+  dueNext7Days: number;
+  invoices: PagedResult<SupplierInvoice>;
+}
+
+export type ExpensePaidFrom = 'Safe' | 'Bank';
+
+export interface Expense {
+  id: string;
+  branchId: string;
+  categoryCode: string;
+  expenseDate: string;
+  description: string;
+  vendor: string | null;
+  netAmount: number;
+  vatAmount: number;
+  total: number;
+  paidFrom: ExpensePaidFrom;
+  reference: string | null;
+  isVoided: boolean;
+  voidReason: string | null;
+  by: string;
+  createdAt: string;
+}
+
+export interface Expenses {
+  from: string;
+  to: string;
+  total: number;
+  vat: number;
+  byCategory: { categoryCode: string; total: number }[];
+  items: PagedResult<Expense>;
 }
