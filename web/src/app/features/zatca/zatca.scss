@@ -1,0 +1,16 @@
+/* A compliance board: the amber readout says whether invoices meet the rules; checks below read like an inspection sheet. */
+.seal-cell { flex: 1 1 18rem; }
+.seal-cell .val { font-size: clamp(2rem, 4vw, 2.8rem); }
+.checks { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: grid; }
+.checks > li { padding-block: var(--s-3); border-block-end: 1px solid var(--concrete); display: grid; gap: var(--s-1);
+  &:last-child { border-block-end: 0; } }
+.c-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.c-name { font-weight: 600; }
+.c-count { margin-inline-start: auto; font-family: var(--font-sign); font-size: var(--step-1); font-weight: 600; color: var(--halt); }
+[data-status='Warning'] .c-count, [data-status='Info'] .c-count { color: var(--asphalt-muted); }
+.c-help { color: var(--asphalt-muted); font-size: var(--step--1); max-width: 60ch; }
+.examples { list-style: none; margin: var(--s-1) 0 0; padding: var(--s-2) var(--s-3); background: var(--concrete); border-radius: var(--radius-control);
+  display: grid; gap: var(--s-1); font-size: var(--step--1);
+  li { display: flex; flex-wrap: wrap; gap: var(--s-3); } }
+.phase2 { max-inline-size: 60rem; p { max-width: 75ch; } }
+.status:not(.status--go):not(.status--halt):not(.status--wait) { background: var(--concrete); color: var(--asphalt-muted); }

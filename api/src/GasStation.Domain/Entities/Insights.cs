@@ -23,6 +23,7 @@ public enum NotificationKind
     OverdueBill = 3,
     CalibrationDue = 4,
     PumpFault = 5,
+    ZatcaIssue = 6,
 }
 
 public enum NotificationSeverity

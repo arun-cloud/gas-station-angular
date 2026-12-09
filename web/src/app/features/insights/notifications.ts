@@ -13,6 +13,7 @@ import { StateView } from '../../shared/ui/state-view';
 import { ToastService } from '../../shared/ui/toast';
 import { toProblem } from '../../core/api/api.service';
 import { alertKindKey, alertText } from './alert-text';
+import { zatcaCheckKey } from '../zatca/zatca-text';
 import { AlertsStore } from './alerts-store';
 import { InsightsApi } from './insights-api';
 import { SalesApi } from '../sales/sales-api';
@@ -66,6 +67,7 @@ export class NotificationsPage {
     for (const k of ['litres', 'min']) if (p[k]) out[k] = this.fmt.litres(Number(p[k]), 0);
     if (p['amount']) out['amount'] = this.fmt.money(Number(p['amount']));
     for (const k of ['due', 'day']) if (p[k]) out[k] = this.fmt.date(p[k]);
+    if (p['check']) out['check'] = this.i18n.t(zatcaCheckKey(p['check']));
     if (p['fuel']) {
       const f = this.fuels.value()?.find((x) => x.code === p['fuel']);
       if (f) out['fuel'] = this.i18n.localName(f);

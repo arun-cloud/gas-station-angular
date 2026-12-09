@@ -700,7 +700,7 @@ export interface AuditLogEntry {
   branchId: string | null; changes: Record<string, AuditChange>;
 }
 
-export type NotificationKind = 'LowTank' | 'CashVariance' | 'WetStockVariance' | 'OverdueBill' | 'CalibrationDue' | 'PumpFault';
+export type NotificationKind = 'LowTank' | 'CashVariance' | 'WetStockVariance' | 'OverdueBill' | 'CalibrationDue' | 'PumpFault' | 'ZatcaIssue';
 export type NotificationSeverity = 'Info' | 'Warning' | 'Critical';
 export interface AppNotification {
   id: string; branchId: string; kind: NotificationKind; severity: NotificationSeverity; params: Record<string, string>; link: string;
@@ -739,4 +739,16 @@ export interface BranchDashboard {
 export interface BranchOverview {
   branchId: string; code: string; name: string; nameAr: string | null; todayTotal: number; todayLitres: number; shiftOpen: boolean;
   lowTanks: number; activeAlerts: number; owed: number; lastClosedDay: string | null;
+}
+
+// ---------- Phase 8: ZATCA monitor ----------
+
+export type ZatcaCheckStatus = 'Pass' | 'Info' | 'Warning' | 'Fail';
+export type ZatcaCheckCode =
+  | 'sellerVat' | 'sellerArabicName' | 'sellerAddress' | 'sellerCr' | 'sequence' | 'chain' | 'unchained' | 'totals' | 'buyerVat' | 'voidReason';
+export interface ZatcaIssue { invoiceId: string | null; invoiceNumber: string | null; detail: string | null }
+export interface ZatcaCheck { code: ZatcaCheckCode; status: ZatcaCheckStatus; count: number; examples: ZatcaIssue[] }
+export interface ZatcaCompliance {
+  from: string; to: string; invoices: number; simplified: number; standard: number; voided: number; chained: number;
+  seller: ZatcaCheck[]; invoiceChecks: ZatcaCheck[]; phase2Enabled: boolean; environment: string;
 }

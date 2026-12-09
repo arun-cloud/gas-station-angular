@@ -15,6 +15,7 @@ export function alertText(n: Pick<AppNotification, 'kind' | 'params'>): AlertTex
     case 'OverdueBill': return { key: 'alert.overdueBill', params: pick(p, 'supplier', 'invoice', 'amount', 'due') };
     case 'CalibrationDue': return { key: p['failed'] === '1' ? 'alert.calFailed' : 'alert.calDue', params: pick(p, 'pump', 'nozzle') };
     case 'PumpFault': return { key: p['pump'] ? 'alert.pumpFault' : 'alert.fault', params: pick(p, 'pump', 'title') };
+    case 'ZatcaIssue': return { key: 'alert.zatca', params: { check: p['check'] ?? '', count: p['count'] ?? '' } };
   }
 }
 
@@ -23,6 +24,7 @@ export function alertKindKey(kind: NotificationKind): TranslationKey {
   const keys: Record<NotificationKind, TranslationKey> = {
     LowTank: 'alertKind.LowTank', CashVariance: 'alertKind.CashVariance', WetStockVariance: 'alertKind.WetStockVariance',
     OverdueBill: 'alertKind.OverdueBill', CalibrationDue: 'alertKind.CalibrationDue', PumpFault: 'alertKind.PumpFault',
+    ZatcaIssue: 'alertKind.ZatcaIssue',
   };
   return keys[kind];
 }

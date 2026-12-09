@@ -91,6 +91,9 @@ public sealed class SalesService(
                     Reference = string.IsNullOrWhiteSpace(p.Reference) ? null : p.Reference.Trim(),
                 }).ToList(),
             };
+            invoice.PreviousHash = seq.LastHash ?? Zatca.InvoiceHashChain.Genesis;
+            invoice.InvoiceHash = Zatca.InvoiceHashChain.Compute(invoice, invoice.PreviousHash);
+            seq.LastHash = invoice.InvoiceHash;
             db.SaleInvoices.Add(invoice);
             await AdjustTanksAsync(invoice.Lines, -1, ct);
 

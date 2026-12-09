@@ -6,7 +6,7 @@ COPY . .
 RUN npx ng build --configuration production
 
 FROM nginx:1.27-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/web/browser /usr/share/nginx/html
 # Writes config.json from env at container start so one image serves every environment.
 COPY docker-entrypoint.d/40-app-config.sh /docker-entrypoint.d/40-app-config.sh

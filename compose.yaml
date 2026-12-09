@@ -1,27 +1,41 @@
 # Local and single-server production stack: SQL Server + API + web.
-# Usage: cp .env.example .env && docker compose up --build
+# Usage: cp .env.example .env, fill in the secrets, then: docker compose up -d --build
+# Put a TLS-terminating proxy (or a load balancer) in front of the web port in production and set ENABLE_HSTS=true.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
     image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD in .env}
+      MSSQL_PID: ${MSSQL_PID:-Express}
     volumes:
       - sqldata:/var/opt/mssql
+      - ./backups:/var/opt/mssql/backups
+    # Not published on the host: only the api container reaches it.
     healthcheck:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
       interval: 10s
       retries: 12
       start_period: 20s
+    logging: *logging
 
   api:
     build: ./api
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__Default: "Server=db,1433;Database=${DB_NAME:-GasStation};User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__Default: "Server=db,1433;Database=${DB_NAME:-GasStation};User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True"
       Jwt__Key: ${JWT_KEY:?set JWT_KEY in .env}
       Jwt__Issuer: ${JWT_ISSUER:-gas-station-api}
       Jwt__Audience: ${JWT_AUDIENCE:-gas-station-web}
@@ -30,18 +44,36 @@ services:
       Database__SeedOnStartup: "true"
       Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
       Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:-}
+      Notifications__ScanMinutes: ${NOTIFICATIONS_SCAN_MINUTES:-5}
+      Zatca__Phase2Enabled: ${ZATCA_PHASE2_ENABLED:-false}
+      Zatca__Environment: ${ZATCA_ENVIRONMENT:-None}
     ports:
       - "${API_PORT:-5277}:8080"
+    healthcheck:
+      # The runtime image has no curl; bash can open the socket itself.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ' 200 ' <&3"]
+      interval: 15s
+      retries: 5
+      start_period: 30s
+    logging: *logging
 
   web:
     build: ./web
+    restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     environment:
       # Empty means "same origin": nginx forwards /api to the api service.
-      API_BASE_URL: ""
+      API_BASE_URL: ${API_BASE_URL:-}
+      ENABLE_HSTS: ${ENABLE_HSTS:-false}
     ports:
       - "${WEB_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/index.html"]
+      interval: 30s
+      retries: 3
+    logging: *logging
 
 volumes:
   sqldata:

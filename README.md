@@ -20,6 +20,8 @@ docker compose up --build
 
 Open http://localhost:8080 and sign in with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`.
 The API applies migrations and seeds the company, a `MAIN` branch and the system lists on start.
+In Production the API refuses to start with a short or example `JWT_KEY` or an empty connection string.
+Deploying, backups, key rotation and health checks: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ## Run it for development
 
@@ -77,6 +79,7 @@ web/src/app/
 docs/
   DESIGN.md      visual design system and why
   DECISIONS.md   defaults chosen during the build
+  OPERATIONS.md  deploy, update, back up, restore, monitor
   phases/        one write-up per build phase
 ```
 

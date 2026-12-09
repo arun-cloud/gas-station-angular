@@ -1,0 +1,112 @@
+@if (session.branch(); as branch) {
+  <app-page-header [title]="'zatca.title' | t" [subtitle]="i18n.localName(branch)" />
+
+  <div class="filter-row">
+    <label>{{ 'reports.from' | t }}
+      <input class="input num" type="date" dir="ltr" [value]="from()" [max]="today()" (change)="setFrom($any($event.target).value)" />
+    </label>
+    <label>{{ 'reports.to' | t }}
+      <input class="input num" type="date" dir="ltr" [value]="to()" [max]="today()" (change)="setTo($any($event.target).value)" />
+    </label>
+    <div class="presets" role="group" [attr.aria-label]="'reports.quickRanges' | t">
+      @for (p of presets; track p) {
+        <button type="button" class="btn btn--quiet btn--small" [class.on]="isPreset(p)" [attr.aria-pressed]="isPreset(p)" (click)="applyPreset(p)">{{ presetKey(p) | t }}</button>
+      }
+    </div>
+  </div>
+
+  @if (rangeError(); as err) {
+    <p class="state-msg" role="alert">{{ err | t }}</p>
+  } @else {
+    <app-state-view [status]="report.status()" [error]="report.error()" [empty]="false" [emptyText]="''" (retry)="report.reload()">
+      @if (report.value(); as r) {
+        <section class="board" [attr.aria-label]="'zatca.summary' | t">
+          <div class="cell seal-cell">
+            <span class="lbl">{{ 'zatca.phase1' | t }}</span>
+            @if (failing() === 0) {
+              <span class="val">{{ 'zatca.compliant' | t }}</span>
+              <span class="lbl">{{ (needAction().length ? 'zatca.warnings' : 'zatca.allPass') | t: { n: needAction().length } }}</span>
+            } @else {
+              <span class="val val--alarm">{{ 'zatca.failing' | t: { n: failing() } }}</span>
+              <span class="lbl">{{ 'zatca.failingHint' | t }}</span>
+            }
+          </div>
+          <div class="cell">
+            <span class="lbl">{{ 'zatca.invoicesChecked' | t }}</span>
+            <span class="val val--small num" dir="ltr">{{ r.invoices }}</span>
+            <span class="lbl">{{ 'reports.invoiceSplit' | t: { s: r.simplified, t: r.standard } }}</span>
+          </div>
+          <div class="cell">
+            <span class="lbl">{{ 'zatca.chained' | t }}</span>
+            <span class="val val--small num" dir="ltr">{{ r.chained }}</span>
+            @if (r.voided) { <span class="lbl">{{ 'reports.voided' | t: { n: r.voided } }}</span> }
+          </div>
+          <div class="cell">
+            <span class="lbl">{{ 'zatca.phase2' | t }}</span>
+            <span class="val val--small">{{ (r.phase2Enabled ? 'zatca.connected' : 'zatca.notConnected') | t }}</span>
+            @if (r.phase2Enabled) { <span class="lbl">{{ r.environment }}</span> }
+          </div>
+        </section>
+
+        <div class="split">
+          <section class="panel">
+            <h2 class="panel-title">{{ 'zatca.seller' | t }}</h2>
+            <ul class="checks">
+              @for (c of r.seller; track c.code) {
+                <li [attr.data-status]="c.status">
+                  <div class="c-head">
+                    <span [class]="statusClass(c)">{{ statusKey(c) | t }}</span>
+                    <span class="c-name">{{ name(c) | t }}</span>
+                  </div>
+                  <p class="c-help">{{ help(c) | t }}</p>
+                  @if (hasExamples(c)) {
+                    <ul class="examples">
+                      @for (e of c.examples; track $index) { <li class="num" dir="ltr">{{ exampleText(c, e) }}</li> }
+                    </ul>
+                  }
+                </li>
+              }
+            </ul>
+            <a class="btn btn--quiet btn--small" routerLink="/settings/company">{{ 'zatca.editCompany' | t }}</a>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel-title">{{ 'zatca.invoices' | t }}</h2>
+            <ul class="checks">
+              @for (c of r.invoiceChecks; track c.code) {
+                <li [attr.data-status]="c.status">
+                  <div class="c-head">
+                    <span [class]="statusClass(c)">{{ statusKey(c) | t }}</span>
+                    <span class="c-name">{{ name(c) | t }}</span>
+                    @if (c.count) { <span class="c-count num">{{ c.count }}</span> }
+                  </div>
+                  <p class="c-help">{{ help(c) | t }}</p>
+                  @if (hasExamples(c)) {
+                    <ul class="examples">
+                      @for (e of c.examples; track $index) {
+                        <li>
+                          @if (e.invoiceId) {
+                            <a class="num" dir="ltr" [routerLink]="['/sales', e.invoiceId]">{{ e.invoiceNumber }}</a>
+                          }
+                          <span>{{ exampleText(c, e) }}</span>
+                        </li>
+                      }
+                    </ul>
+                    @if (c.count > c.examples.length) { <p class="hint">{{ 'zatca.more' | t: { n: c.count - c.examples.length } }}</p> }
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        </div>
+
+        <section class="panel phase2">
+          <h2 class="panel-title">{{ 'zatca.phase2Title' | t }}</h2>
+          <p>{{ (r.phase2Enabled ? 'zatca.phase2On' : 'zatca.phase2Off') | t }}</p>
+        </section>
+      }
+    </app-state-view>
+  }
+} @else {
+  <app-branch-required />
+}

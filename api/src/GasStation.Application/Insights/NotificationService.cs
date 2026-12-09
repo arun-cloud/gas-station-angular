@@ -13,7 +13,8 @@ namespace GasStation.Application.Insights;
 /// calibration due and pumps out of service. A scan raises what is true now and resolves what has cleared.
 /// </summary>
 public sealed class NotificationService(
-    IAppDbContext db, IBranchAccessService access, ICurrentUser user, IReconciliationService recon, TimeProvider clock) : INotificationService
+    IAppDbContext db, IBranchAccessService access, ICurrentUser user, IReconciliationService recon, Zatca.IZatcaMonitorService zatcaMonitor,
+    TimeProvider clock) : INotificationService
 {
     /// <summary>How far back one-off events (a short shift, a wet stock loss) stay active.</summary>
     public const int EventWindowDays = 7;
@@ -139,6 +140,13 @@ public sealed class NotificationService(
         foreach (var f in faults)
             found.Add(($"fault:{f.Id}", NotificationKind.PumpFault, f.PumpOutOfService ? NotificationSeverity.Critical : NotificationSeverity.Warning,
                 new() { ["title"] = f.Title, ["pump"] = f.Dispenser?.Number.ToString(CultureInfo.InvariantCulture) ?? "" }, "/maintenance"));
+
+        // E-invoicing: anything the ZATCA monitor fails on in the recent window, one alert per branch and check.
+        var zatca = await zatcaMonitor.CheckForSystemAsync(new Zatca.ZatcaQuery { BranchId = branchId, From = today.AddDays(-EventWindowDays), To = today }, ct);
+        foreach (var c in zatca.Seller.Concat(zatca.InvoiceChecks).Where(c => c.Status == Zatca.ZatcaCheckStatus.Fail))
+            found.Add(($"zatca:{branchId}:{c.Code}", NotificationKind.ZatcaIssue,
+                c.Code is "chain" or "sequence" ? NotificationSeverity.Critical : NotificationSeverity.Warning,
+                new() { ["check"] = c.Code, ["count"] = c.Count.ToString(CultureInfo.InvariantCulture) }, "/zatca"));
 
         // Upsert what is true now; resolve what has cleared.
         var existing = await db.Notifications.Where(n => n.BranchId == branchId && n.ResolvedAt == null).ToListAsync(ct);

@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../core/api/api.service';
 import {
-  AppNotification, AuditLogEntry, BranchDashboard, BranchOverview, MarginReport, PagedResult, SalesReport, UnreadCount, VatReport,
+  AppNotification, AuditLogEntry, BranchDashboard, BranchOverview, MarginReport, PagedResult, SalesReport, UnreadCount, VatReport, ZatcaCompliance,
 } from '../../core/api/models';
 
 export interface AuditFilter {
@@ -33,5 +33,7 @@ export class InsightsApi {
   vatReport(q: ReportRange): Observable<VatReport> { return this.api.get<VatReport>('/api/reports/vat', { ...q }); }
 
   dashboard(branchId: string): Observable<BranchDashboard> { return this.api.get<BranchDashboard>('/api/dashboard', { branchId }); }
+  zatca(q: ReportRange): Observable<ZatcaCompliance> { return this.api.get<ZatcaCompliance>('/api/zatca/compliance', { ...q }); }
+
   overview(): Observable<BranchOverview[]> { return this.api.get<BranchOverview[]>('/api/dashboard/overview'); }
 }

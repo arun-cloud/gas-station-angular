@@ -9,6 +9,8 @@ public sealed class SaleInvoiceConfiguration : IEntityTypeConfiguration<SaleInvo
     public void Configure(EntityTypeBuilder<SaleInvoice> b)
     {
         b.Property(x => x.Number).HasMaxLength(40);
+        b.Property(x => x.InvoiceHash).HasMaxLength(64);
+        b.Property(x => x.PreviousHash).HasMaxLength(100);
         b.HasIndex(x => new { x.BranchId, x.Number }).IsUnique();
         b.HasIndex(x => new { x.BranchId, x.ClientReference }).IsUnique();
         b.HasIndex(x => new { x.BranchId, x.BusinessDay });
@@ -65,6 +67,7 @@ public sealed class InvoiceSequenceConfiguration : IEntityTypeConfiguration<Invo
     {
         b.HasKey(x => new { x.BranchId, x.Year });
         b.Property(x => x.Version).IsConcurrencyToken();
+        b.Property(x => x.LastHash).HasMaxLength(64);
         b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Cascade);
     }
 }

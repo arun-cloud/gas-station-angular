@@ -12,6 +12,8 @@ using GasStation.Application.Stock;
 using GasStation.Application.Users;
 using GasStation.Domain.Entities;
 using GasStation.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GasStation.Tests;
 
@@ -33,6 +35,11 @@ public sealed class Phase7Tests : ApiTestBase
         var d = await Read<DispenserDto>(await _admin.PostAsJsonAsync("/api/dispensers", new SaveDispenserRequest(_branch, 1, null, null), Json.Options));
         _nozzle = (await Read<DispenserDto>(await _admin.PostAsJsonAsync($"/api/dispensers/{d.Id}/nozzles", new SaveNozzleRequest(1, _tank, 0m), Json.Options))).Nozzles.Single().Id;
         (await _admin.PostAsJsonAsync("/api/fuel-prices", new SetFuelPriceRequest([_branch], _g91, 2.18m, null, null), Json.Options)).EnsureSuccessStatusCode();
+        // Complete seller details, so the e-invoicing checks (Phase 8) add no alerts of their own here.
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GasStation.Infrastructure.Persistence.AppDbContext>();
+        (await db.Companies.SingleAsync()).NameAr = "شركة المحطات";
+        await db.SaveChangesAsync();
     }
 
     private static async Task<T> Read<T>(HttpResponseMessage res)

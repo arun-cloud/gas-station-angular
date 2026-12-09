@@ -14,11 +14,14 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
+StartupChecks.Validate(config, builder.Environment);
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(config);
 builder.Services.AddOptions<GasStation.Api.Jobs.NotificationOptions>().Bind(config.GetSection(GasStation.Api.Jobs.NotificationOptions.Section));
 builder.Services.AddHostedService<GasStation.Api.Jobs.NotificationScanner>();
+builder.Services.Configure<GasStation.Application.Zatca.ZatcaOptions>(config.GetSection(GasStation.Application.Zatca.ZatcaOptions.Section));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
@@ -82,7 +85,10 @@ var allowedOrigins = config.GetSection("Cors:AllowedOrigins").Get<string[]>() ??
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 
-builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
+builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
+
+// Behind a TLS-terminating proxy: tell browsers to use HTTPS only (Security__Hsts=true).
+builder.Services.AddHsts(o => { o.MaxAge = TimeSpan.FromDays(365); o.IncludeSubDomains = true; });
 
 // Behind the nginx container: trust X-Forwarded-For so rate limits apply per real client.
 builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
@@ -97,6 +103,8 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
+app.UseApiSecurityHeaders();
+if (config.GetValue("Security:Hsts", false)) app.UseHsts();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 
 app.UseCors();
@@ -104,6 +112,9 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+// Liveness: the process answers. Readiness: it can also reach the database. /health stays as the readiness check.
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") });
 app.MapHealthChecks("/health");
 
 if (config.GetValue("Database:MigrateOnStartup", false) || config.GetValue("Database:SeedOnStartup", false))

@@ -45,6 +45,11 @@ public class SaleInvoice : AuditableEntity, IBranchScoped
     public Guid? VoidedBy { get; set; }
     public string? VoidReason { get; set; }
 
+    /// <summary>SHA-256 (Base64) of the invoice's fixed content and <see cref="PreviousHash"/>. Null for invoices issued before the chain started.</summary>
+    public string? InvoiceHash { get; set; }
+    /// <summary>The previous invoice's hash in this branch and year (ZATCA "PIH"); the first one uses the ZATCA genesis value.</summary>
+    public string? PreviousHash { get; set; }
+
     public ICollection<SaleInvoiceLine> Lines { get; set; } = new List<SaleInvoiceLine>();
     public ICollection<SalePayment> Payments { get; set; } = new List<SalePayment>();
 }
@@ -85,6 +90,8 @@ public class InvoiceSequence
     public Guid BranchId { get; set; }
     public int Year { get; set; }
     public long LastNumber { get; set; }
+    /// <summary>Hash of the last invoice issued under this sequence, so the next one can chain to it.</summary>
+    public string? LastHash { get; set; }
     /// <summary>Optimistic concurrency token so two tills never take the same number.</summary>
     public Guid Version { get; set; } = Guid.NewGuid();
 }

@@ -54,6 +54,7 @@ const NAV: readonly NavGroup[] = [
       { path: '/expenses', label: 'nav.expenses', roles: MANAGERS },
       { path: '/suppliers', label: 'nav.suppliers', roles: MANAGERS },
       { path: '/reports', label: 'nav.reports', roles: MANAGERS },
+      { path: '/zatca', label: 'nav.zatca', roles: MANAGERS },
     ],
   },
   {
