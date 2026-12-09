@@ -1,0 +1,83 @@
+/* Shared by alerts, reports, the audit log and the Today page. Forecourt: canopy teal, one amber readout per screen. */
+.hint, .muted { color: var(--asphalt-muted); }
+.hint { font-size: var(--step--1); }
+small { font-size: var(--step--1); }
+.neg { color: var(--halt); }
+.sec-h { font-size: var(--step-1); margin-block: var(--s-6) var(--s-3); }
+.foot-hint { margin-block-start: var(--s-5); }
+
+.tabs {
+  display: inline-flex; border: 1px solid var(--kerb); border-radius: var(--radius-control); overflow: hidden; margin-block-end: var(--s-4);
+  button { min-block-size: 2.75rem; padding: 0 var(--s-4); font: inherit; border: 0; background: var(--lane); color: var(--asphalt); cursor: pointer;
+    & + button { border-inline-start: 1px solid var(--kerb); } &.on { background: var(--canopy); color: var(--lane); } }
+}
+.pager { display: flex; align-items: center; justify-content: end; gap: var(--s-3); margin-block-start: var(--s-4); }
+.filter-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-3); margin-block-end: var(--s-4);
+  label { display: grid; gap: var(--s-1); font-size: var(--step--1); color: var(--asphalt-muted); }
+  select, input { inline-size: auto; min-inline-size: 10rem; } }
+
+/* Dark board strip: one amber key figure, quieter companions. */
+.board {
+  display: flex; flex-wrap: wrap; margin-block-end: var(--s-5);
+  background: var(--canopy-strong); border-radius: var(--radius-panel); border-block-end: 4px solid var(--amber); overflow: hidden;
+}
+.cell { display: grid; align-content: start; gap: var(--s-1); padding: var(--s-5); & + & { border-inline-start: 1px solid rgb(255 255 255 / 0.08); } }
+.lbl { color: var(--canopy-soft); font-size: var(--step--1); }
+.val { font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--amber); font-size: clamp(2.6rem, 5vw, 3.6rem); text-shadow: 0 0 14px rgb(242 169 0 / 0.3); }
+.val--small { color: var(--lane); font-size: var(--step-3); text-shadow: none; }
+.val--alarm { color: #ff8a80; }
+a.cell { color: inherit; text-decoration: none; &:hover .val--small { text-decoration: underline; text-underline-offset: 0.15em; } }
+
+/* Alerts: each row has a lamp like the warning light on a dispenser head. */
+.alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.alert-row {
+  display: grid; grid-template-columns: auto 1fr auto; gap: var(--s-4); align-items: start;
+  padding: var(--s-4) var(--s-5); background: var(--lane); border: 1px solid var(--kerb); border-radius: var(--radius-control);
+  &.unread { border-inline-start: 4px solid var(--amber); }
+  &.unread[data-sev='Critical'] { border-inline-start-color: var(--halt); }
+  &.cleared { background: transparent; .a-text { color: var(--asphalt-muted); } }
+}
+.lamp { inline-size: 0.9rem; block-size: 0.9rem; margin-block-start: 0.3rem; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px var(--caution-soft); }
+[data-sev='Critical'] .lamp { background: var(--halt); box-shadow: 0 0 0 3px var(--halt-soft); }
+.cleared .lamp { background: var(--kerb); box-shadow: none; }
+.a-body { display: grid; gap: var(--s-1); min-inline-size: 0; }
+.a-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.a-kind { font-weight: 600; }
+.new-tag { font-size: var(--step--1); font-weight: 600; color: var(--amber-ink); }
+.a-meta { display: flex; flex-wrap: wrap; gap: var(--s-4); font-size: var(--step--1); color: var(--asphalt-muted); }
+.a-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: end; }
+@media (max-width: 40rem) { .alert-row { grid-template-columns: auto 1fr; .a-actions { grid-column: 2; justify-content: start; } } }
+
+/* Horizontal bars with the name before and the value at the tip. */
+.hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.hbars li { display: grid; grid-template-columns: minmax(6rem, 10rem) 1fr minmax(6rem, auto); align-items: center; gap: var(--s-3); }
+.hb-name { display: flex; align-items: center; gap: var(--s-2); min-inline-size: 0; }
+.hb-track { block-size: 0.9rem; }
+.hb-bar { display: block; block-size: 100%; min-inline-size: 2px; max-inline-size: 100%; background: var(--canopy); border-start-end-radius: 4px; border-end-end-radius: 4px; }
+.hb-val { font-family: var(--font-sign); font-size: var(--step-1); font-weight: 600; text-align: end; }
+.swatch { display: inline-block; inline-size: 0.75rem; block-size: 0.75rem; border-radius: 2px; flex: none; }
+
+.panel-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s-3); margin-block-end: var(--s-4);
+  h2 { font-size: var(--step-1); } }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: var(--s-5); align-items: start; margin-block-end: var(--s-5); }
+td .btn, td > .num { white-space: nowrap; }
+tfoot td { font-weight: 600; border-block-start: 2px solid var(--kerb); }
+
+.presets { display: flex; flex-wrap: wrap; gap: var(--s-2); .on { background: var(--canopy); color: var(--lane); border-color: var(--canopy); } }
+.state-msg { padding: var(--s-4); background: var(--halt-soft); color: var(--halt); border-radius: var(--radius-control); }
+.notice { padding: var(--s-3) var(--s-4); margin-block-end: var(--s-4); background: var(--caution-soft); color: var(--asphalt); border-radius: var(--radius-control); }
+.chart-panel { margin-block-end: var(--s-5); }
+.panel-title { font-size: var(--step-1); margin-block-end: var(--s-4); }
+.hbars .hb-sub { grid-column: 2 / -1; margin-block-start: calc(var(--s-2) * -1); }
+table.data tbody th { font-weight: 400; font-size: inherit; color: inherit; background: none; }
+
+/* Audit trail */
+.nowrap { white-space: nowrap; }
+.small { font-size: var(--step--1); }
+table.audit > tbody > tr > td { vertical-align: top; }
+details summary { cursor: pointer; color: var(--canopy); min-block-size: 1.5rem; }
+.diff { margin-block-start: var(--s-2); border-collapse: collapse; font-size: var(--step--1);
+  th, td { padding: var(--s-1) var(--s-2); text-align: start; border-block-end: 1px solid var(--concrete); max-inline-size: 18rem; overflow-wrap: anywhere; }
+  thead th { color: var(--asphalt-muted); font-weight: 600; }
+  tbody th { font-weight: 600; font-family: var(--font-body); }
+  .old { color: var(--asphalt-muted); text-decoration: line-through; } }

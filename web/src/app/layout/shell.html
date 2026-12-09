@@ -43,6 +43,15 @@
         </label>
       }
 
+      <a class="bell" routerLink="/notifications" routerLinkActive="on" ariaCurrentWhenActive="page" [class.crit]="alerts.unread().critical > 0">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span class="visually-hidden">{{ 'nav.notifications' | t }}</span>
+        @if (alerts.unread().count > 0) {
+          <span class="badge num">{{ alerts.unread().count > 99 ? '99+' : alerts.unread().count }}</span>
+          <span class="visually-hidden">{{ 'alerts.unreadSr' | t: { n: alerts.unread().count } }}</span>
+        }
+      </a>
+
       <button type="button" class="btn btn--quiet btn--small lang" (click)="i18n.toggle()"
               [attr.lang]="i18n.lang() === 'ar' ? 'en' : 'ar'">{{ 'nav.language' | t }}</button>
     </header>

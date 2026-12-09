@@ -1,82 +1,152 @@
-<app-page-header [title]="'dashboard.title' | t" [subtitle]="'dashboard.greeting' | t: { name: auth.user()?.fullName ?? '' }" />
+<app-page-header [title]="'dashboard.title' | t" [subtitle]="'dashboard.greeting' | t: { name: auth.user()?.fullName ?? '' }">
+  @if (session.branch()) { <a class="btn" routerLink="/sales/new">{{ 'dashboard.newSale' | t }}</a> }
+</app-page-header>
 
-<section class="board" aria-label="{{ 'dashboard.businessDay' | t }}">
-  <div class="cell">
-    <span class="lbl">{{ 'dashboard.businessDay' | t }}</span>
-    <span class="val num" dir="ltr">{{ businessDay() ?? '—' }}</span>
-  </div>
-  <div class="cell">
-    <span class="lbl">{{ 'dashboard.cutoff' | t }}</span>
-    <span class="val num" dir="ltr">{{ session.settings()?.businessDayCutoff ?? '—' }}</span>
-  </div>
-  <div class="cell">
-    <span class="lbl">{{ 'dashboard.vat' | t }}</span>
-    <span class="val num" dir="ltr">{{ session.settings() ? session.settings()!.vatRate + '%' : '—' }}</span>
-  </div>
-</section>
-
-@if (session.branch()) {
-  <section class="today" aria-labelledby="today-h">
-    <div class="today-head">
-      <h2 id="today-h">{{ 'dashboard.today' | t }}</h2>
-      <a class="btn" routerLink="/sales/new">{{ 'dashboard.newSale' | t }}</a>
-    </div>
-    @if (today.status() === 'ready' && today.value(); as s) {
-      <div class="today-figs">
-        <a class="fig-cell" routerLink="/sales">
-          <span class="lbl">{{ 'sales.takings' | t }} <small>{{ session.settings()?.currency }}</small></span>
-          <span class="fig fig--main num" dir="ltr">{{ s.totals.total | money: 2 }}</span>
+@if (session.branch(); as branch) {
+  <app-state-view [status]="board.status()" [error]="board.error()" [empty]="false" [emptyText]="''" (retry)="board.reload()">
+    @if (board.value(); as b) {
+      <section class="board" [attr.aria-label]="'dashboard.today' | t">
+        <a class="cell cell--key" routerLink="/sales">
+          <span class="lbl">{{ 'dashboard.takingsOn' | t: { day: (b.today | d) } }} <small>{{ currency() }}</small></span>
+          <span class="val num" dir="ltr">{{ b.todaySales.total | money }}</span>
         </a>
-        <div class="fig-cell">
+        <div class="cell">
           <span class="lbl">{{ 'sales.litres' | t }}</span>
-          <span class="fig num" dir="ltr">{{ s.totals.litres | litres: 0 }}</span>
+          <span class="val val--small num" dir="ltr">{{ b.todaySales.litres | litres: 0 }}</span>
         </div>
-        <div class="fig-cell">
-          <span class="lbl">{{ 'sales.count' | t }}</span>
-          <span class="fig num" dir="ltr">{{ s.totals.count }}</span>
+        <div class="cell">
+          <span class="lbl">{{ 'reports.invoices' | t }}</span>
+          <span class="val val--small num" dir="ltr">{{ b.todaySales.invoices }}</span>
         </div>
-        @for (f of s.byFuel; track f.fuelProductId) {
-          <div class="fig-cell">
-            <span class="lbl">{{ fuelName(f.fuelCode) }} <small>{{ 'sales.litresUnit' | t }}</small></span>
-            <span class="fig num" dir="ltr">{{ f.litres | litres: 0 }}</span>
+        <a class="cell" routerLink="/shift">
+          <span class="lbl">{{ 'dashboard.shift' | t }}</span>
+          @if (b.openShift; as s) {
+            <span class="val val--small num">{{ 'dashboard.shiftNo' | t: { n: s.number } }}</span>
+            <span class="lbl">{{ 'dashboard.since' | t: { at: (s.openedAt | dt) } }}</span>
+          } @else {
+            <span class="val val--small">{{ 'dashboard.noShift' | t }}</span>
+          }
+        </a>
+      </section>
+
+      @if (b.alerts.count > 0) {
+        <a class="alert-strip" [class.crit]="b.alerts.critical > 0" routerLink="/notifications">
+          <span class="lamp" aria-hidden="true"></span>
+          <span>{{ (b.alerts.critical > 0 ? 'dashboard.alertsCritical' : 'dashboard.alerts') | t: { n: b.alerts.count, c: b.alerts.critical } }}</span>
+          <span class="go">{{ 'dashboard.seeAlerts' | t }}</span>
+        </a>
+      }
+
+      <div class="two">
+        <section class="panel">
+          <div class="panel-h">
+            <h2>{{ 'dashboard.last14' | t }}</h2>
+            <span class="hint">{{ 'reports.chartHint' | t: { cur: currency() } }}</span>
           </div>
-        }
+          <app-column-chart [points]="points()" [highlight]="b.today" [caption]="'dashboard.last14' | t" [tickFormat]="moneyTick" />
+        </section>
+
+        <section class="panel">
+          <div class="panel-h">
+            <h2>{{ 'dashboard.tanks' | t }}</h2>
+            <a routerLink="/stock">{{ 'dashboard.openStock' | t }}</a>
+          </div>
+          @if (b.tanks.length) {
+            <ul class="levels">
+              @for (t of b.tanks; track t.id) {
+                <li [class.low]="isLow(t)" [style.--fuel]="t.colorHex">
+                  <span class="lv-name"><span class="num">{{ 'station.tank' | t: { n: t.number } }}</span> {{ fuelName(t) }}</span>
+                  <span class="lv-track" role="img" [attr.aria-label]="'stock.fillAria' | t: { pct: fill(t) | litres: 0 }">
+                    <span class="lv-fill" [style.inline-size.%]="fill(t)"></span>
+                    <span class="lv-min" [style.inset-inline-start.%]="minMark(t)"></span>
+                  </span>
+                  <span class="lv-val num" dir="ltr">{{ t.level | litres: 0 }}</span>
+                  @if (isLow(t)) { <span class="status status--halt lv-flag">{{ 'stock.low' | t }}</span> }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">{{ 'station.noTanks' | t }}</p>
+          }
+        </section>
       </div>
-    } @else if (today.status() === 'error') {
-      <p class="muted" role="alert">{{ 'errors.load' | t }}</p>
-    } @else {
-      <p class="muted">{{ 'common.loading' | t }}</p>
+
+      @if (auth.isManagerOrAdmin()) {
+        <section class="money" [attr.aria-label]="'dashboard.money' | t">
+          <a class="m-cell" routerLink="/cash">
+            <span class="lbl">{{ 'dashboard.safe' | t }}</span>
+            <span class="fig num" dir="ltr">{{ b.safeBalance | money }}</span>
+          </a>
+          <a class="m-cell" routerLink="/payables">
+            <span class="lbl">{{ 'dashboard.owed' | t }}</span>
+            <span class="fig num" dir="ltr">{{ b.owed | money }}</span>
+          </a>
+          <a class="m-cell" routerLink="/payables">
+            <span class="lbl">{{ 'dashboard.overdue' | t }}</span>
+            <span class="fig num" dir="ltr" [class.neg]="(b.overdue ?? 0) > 0">{{ b.overdue | money }}</span>
+          </a>
+          <a class="m-cell" routerLink="/expenses">
+            <span class="lbl">{{ 'dashboard.monthExpenses' | t }}</span>
+            <span class="fig num" dir="ltr">{{ b.monthExpenses | money }}</span>
+          </a>
+          <a class="m-cell" routerLink="/reconciliation">
+            <span class="lbl">{{ 'dashboard.lastClosed' | t }}</span>
+            <span class="fig num" dir="ltr">{{ b.lastClosedDay ? (b.lastClosedDay | d) : ('dashboard.never' | t) }}</span>
+          </a>
+        </section>
+      }
     }
+  </app-state-view>
+} @else {
+  <app-branch-required />
+}
+
+@if (overview.value()?.length) {
+  <section class="overview">
+    <h2 class="sec-h">{{ 'dashboard.allBranches' | t }}</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'nav.branch' | t }}</th>
+            <th scope="col" class="end">{{ 'dashboard.todayTakings' | t }}</th>
+            <th scope="col" class="end">{{ 'sales.litres' | t }}</th>
+            <th scope="col">{{ 'dashboard.shift' | t }}</th>
+            <th scope="col" class="end">{{ 'dashboard.lowTanks' | t }}</th>
+            <th scope="col" class="end">{{ 'dashboard.activeAlerts' | t }}</th>
+            <th scope="col" class="end">{{ 'dashboard.owed' | t }}</th>
+            <th scope="col">{{ 'dashboard.lastClosed' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of overview.value(); track o.branchId) {
+            <tr [class.here]="o.branchId === session.branch()?.id">
+              <th scope="row">
+                <button type="button" class="linkish" (click)="openBranch(o)" [attr.aria-current]="o.branchId === session.branch()?.id ? 'true' : null">
+                  <span class="num code">{{ o.code }}</span> {{ i18n.localName(o) }}
+                </button>
+              </th>
+              <td class="end num" dir="ltr">{{ o.todayTotal | money }}</td>
+              <td class="end num" dir="ltr">{{ o.todayLitres | litres: 0 }}</td>
+              <td>
+                <span class="status" [class.status--go]="o.shiftOpen" [class.status--wait]="!o.shiftOpen">{{ (o.shiftOpen ? 'dashboard.open' : 'dashboard.noShift') | t }}</span>
+              </td>
+              <td class="end num" [class.neg]="o.lowTanks > 0">{{ o.lowTanks }}</td>
+              <td class="end num" [class.neg]="o.activeAlerts > 0">{{ o.activeAlerts }}</td>
+              <td class="end num" dir="ltr">{{ o.owed | money }}</td>
+              <td class="num" dir="ltr">{{ o.lastClosedDay ? (o.lastClosedDay | d) : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   </section>
 }
 
-<div class="cols">
-  <section class="panel">
-    <h2>{{ 'dashboard.branches' | t }}</h2>
-    <ul class="branches">
-      @for (b of session.branches(); track b.id) {
-        <li><span class="code num">{{ b.code }}</span> {{ i18n.localName(b) }}</li>
-      } @empty {
-        <li class="muted">{{ 'branches.empty' | t }}</li>
-      }
-    </ul>
+@if (auth.isAdmin() && pending.value()?.totalCount) {
+  <section class="panel pending">
+    <h2>{{ 'dashboard.pendingUsers' | t }}</h2>
+    <p class="count num">{{ pending.value()!.totalCount }}</p>
+    <a class="btn btn--quiet" routerLink="/users" [queryParams]="{ status: 'Pending' }">{{ 'dashboard.reviewUsers' | t }}</a>
   </section>
-
-  @if (auth.isAdmin()) {
-    <section class="panel">
-      <h2>{{ 'dashboard.pendingUsers' | t }}</h2>
-      @if (pending.status() === 'ready') {
-        @if (pending.value()?.totalCount) {
-          <p class="count num">{{ pending.value()!.totalCount }}</p>
-          <a class="btn btn--quiet" routerLink="/users" [queryParams]="{ status: 'Pending' }">{{ 'dashboard.reviewUsers' | t }}</a>
-        } @else {
-          <p class="muted">{{ 'dashboard.noPending' | t }}</p>
-        }
-      } @else if (pending.status() === 'error') {
-        <p class="muted" role="alert">{{ 'errors.load' | t }}</p>
-      } @else {
-        <p class="muted">{{ 'common.loading' | t }}</p>
-      }
-    </section>
-  }
-</div>
+}

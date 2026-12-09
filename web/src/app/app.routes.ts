@@ -52,6 +52,17 @@ export const routes: Routes = [
         canActivate: [roleGuard('Admin', 'Manager')],
         loadComponent: () => import('./features/purchasing/expenses').then((m) => m.ExpensesPage),
       },
+      { path: 'notifications', loadComponent: () => import('./features/insights/notifications').then((m) => m.NotificationsPage) },
+      {
+        path: 'reports',
+        canActivate: [roleGuard('Admin', 'Manager')],
+        loadComponent: () => import('./features/insights/reports').then((m) => m.ReportsPage),
+      },
+      {
+        path: 'audit',
+        canActivate: [roleGuard('Admin')],
+        loadComponent: () => import('./features/insights/audit').then((m) => m.AuditPage),
+      },
       { path: 'maintenance', loadComponent: () => import('./features/maintenance/maintenance').then((m) => m.MaintenancePage) },
       { path: 'station', loadComponent: () => import('./features/station/station').then((m) => m.Station) },
       { path: 'prices', loadComponent: () => import('./features/prices/prices').then((m) => m.Prices) },

@@ -1,0 +1,55 @@
+@if (session.branch(); as branch) {
+  <app-page-header [title]="'alerts.title' | t" [subtitle]="i18n.localName(branch)">
+    @if (auth.isManagerOrAdmin()) {
+      <button type="button" class="btn btn--quiet" [disabled]="scanning()" (click)="scan()">{{ (scanning() ? 'alerts.checking' : 'alerts.checkNow') | t }}</button>
+    }
+    <button type="button" class="btn" [disabled]="!unread()" (click)="readAll()">{{ 'alerts.markAllRead' | t }}</button>
+  </app-page-header>
+
+  <div class="tabs" role="group" [attr.aria-label]="'alerts.title' | t">
+    <button type="button" [class.on]="view() === 'active'" [attr.aria-pressed]="view() === 'active'" (click)="setView('active')">{{ 'alerts.active' | t }}</button>
+    <button type="button" [class.on]="view() === 'all'" [attr.aria-pressed]="view() === 'all'" (click)="setView('all')">{{ 'alerts.withCleared' | t }}</button>
+  </div>
+
+  <app-state-view [status]="list.status()" [error]="list.error()" [empty]="empty()" [emptyText]="'alerts.empty' | t" (retry)="list.reload()">
+    <ul class="alerts">
+      @for (n of list.value()?.items; track n.id) {
+        <li class="alert-row" [class.unread]="!n.isRead && !n.resolvedAt" [class.cleared]="n.resolvedAt" [attr.data-sev]="n.severity">
+          <span class="lamp" aria-hidden="true"></span>
+          <div class="a-body">
+            <p class="a-head">
+              <span class="a-kind">{{ kind(n) | t }}</span>
+              @if (n.resolvedAt) {
+                <span class="status status--go">{{ 'alerts.cleared' | t }}</span>
+              } @else {
+                <span class="status" [class.status--halt]="n.severity === 'Critical'" [class.status--wait]="n.severity !== 'Critical'">{{ severityKey(n.severity) | t }}</span>
+              }
+              @if (!n.isRead && !n.resolvedAt) { <span class="new-tag">{{ 'alerts.new' | t }}</span> }
+            </p>
+            <p class="a-text">{{ text(n) }}</p>
+            <p class="a-meta">
+              <span>{{ 'alerts.raised' | t: { at: (n.raisedAt | dt) } }}</span>
+              @if (n.resolvedAt) { <span>{{ 'alerts.clearedAt' | t: { at: (n.resolvedAt | dt) } }}</span> }
+            </p>
+          </div>
+          <div class="a-actions">
+            <a class="btn btn--quiet btn--small" [routerLink]="n.link" (click)="open(n)">{{ 'alerts.open' | t }}<span class="visually-hidden">: {{ kind(n) | t }}</span></a>
+            @if (!n.isRead && !n.resolvedAt) {
+              <button type="button" class="btn btn--quiet btn--small" (click)="read(n)">{{ 'alerts.markRead' | t }}<span class="visually-hidden">: {{ kind(n) | t }}</span></button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+    @if ((list.value()?.totalPages ?? 1) > 1) {
+      <nav class="pager" [attr.aria-label]="'common.pagination' | t">
+        <button type="button" class="btn btn--quiet btn--small" [disabled]="page() <= 1" (click)="page.set(page() - 1)">{{ 'common.previous' | t }}</button>
+        <span>{{ 'common.pageOf' | t: { page: page(), total: list.value()!.totalPages } }}</span>
+        <button type="button" class="btn btn--quiet btn--small" [disabled]="page() >= list.value()!.totalPages" (click)="page.set(page() + 1)">{{ 'common.next' | t }}</button>
+      </nav>
+    }
+  </app-state-view>
+  <p class="hint foot-hint">{{ 'alerts.howItWorks' | t }}</p>
+} @else {
+  <app-branch-required />
+}

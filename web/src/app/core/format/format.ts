@@ -6,6 +6,9 @@ import { SessionStore } from '../state/session-store';
  * Number and date formatting driven by company settings.
  * Digits stay Latin in both languages (matches the sign typeface and what staff type on keypads).
  */
+/** Arabic dates come with direction marks; the cells already set dir="ltr", and the marks reorder the parts. */
+const BIDI_MARKS = /[\u200e\u200f\u061c]/g;
+
 @Injectable({ providedIn: 'root' })
 export class Formatter {
   private readonly i18n = inject(I18nService);
@@ -34,7 +37,7 @@ export class Formatter {
     return new Intl.DateTimeFormat(this.locale(), {
       timeZone: this.session.settings()?.timeZone ?? 'Asia/Riyadh',
       year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-    }).format(new Date(iso));
+    }).format(new Date(iso)).replace(BIDI_MARKS, '');
   }
 
   /** A date-only value ("2026-12-08") shown without time-zone shifts. */
@@ -44,7 +47,7 @@ export class Formatter {
     return new Intl.DateTimeFormat(this.locale(), {
       timeZone: isoDate.length > 10 ? (this.session.settings()?.timeZone ?? 'Asia/Riyadh') : 'UTC',
       year: 'numeric', month: '2-digit', day: '2-digit',
-    }).format(d);
+    }).format(d).replace(BIDI_MARKS, '');
   }
 }
 

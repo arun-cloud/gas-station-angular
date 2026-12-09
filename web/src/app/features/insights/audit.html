@@ -1,0 +1,80 @@
+<app-page-header [title]="'audit.title' | t" [subtitle]="'audit.subtitle' | t" />
+
+<div class="filter-row">
+  <label>{{ 'audit.record' | t }}
+    <select class="input" (change)="set({ entityType: str($any($event.target).value) })">
+      <option value="">{{ 'audit.allRecords' | t }}</option>
+      @for (ty of types.value(); track ty) { <option [value]="ty">{{ entityLabel(ty) }}</option> }
+    </select>
+  </label>
+  <label>{{ 'audit.action' | t }}
+    <select class="input" (change)="set({ action: str($any($event.target).value) })">
+      <option value="">{{ 'audit.allActions' | t }}</option>
+      @for (a of actions; track a) { <option [value]="a">{{ actionLabel(a) }}</option> }
+    </select>
+  </label>
+  <label>{{ 'reports.from' | t }}
+    <input class="input num" type="date" dir="ltr" (change)="set({ from: str($any($event.target).value) })" />
+  </label>
+  <label>{{ 'reports.to' | t }}
+    <input class="input num" type="date" dir="ltr" (change)="set({ to: str($any($event.target).value) })" />
+  </label>
+  <label>{{ 'audit.recordId' | t }}
+    <input class="input num" type="search" dir="ltr" (change)="set({ search: str($any($event.target).value.trim()) })" />
+  </label>
+</div>
+
+<app-state-view [status]="log.status()" [error]="log.error()" [empty]="empty()" [emptyText]="'audit.empty' | t" (retry)="log.reload()">
+  <div class="table-wrap">
+    <table class="data audit">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'audit.when' | t }}</th>
+          <th scope="col">{{ 'audit.who' | t }}</th>
+          <th scope="col">{{ 'audit.action' | t }}</th>
+          <th scope="col">{{ 'audit.record' | t }}</th>
+          <th scope="col">{{ 'nav.branch' | t }}</th>
+          <th scope="col">{{ 'audit.changes' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of log.value()?.items; track e.id) {
+          <tr>
+            <td class="num nowrap" dir="ltr">{{ e.occurredAt | dt }}</td>
+            <td>{{ e.userName === 'System' ? ('audit.system' | t) : e.userName }}</td>
+            <td><span [class]="'status ' + actionClass(e.action)">{{ actionLabel(e.action) }}</span></td>
+            <td>{{ entityLabel(e.entityType) }} <span class="num muted small" dir="ltr" [title]="e.entityId">{{ shortId(e.entityId) }}</span></td>
+            <td class="num">{{ branchCode(e.branchId) }}</td>
+            <td>
+              @if (changes(e).length) {
+                <details>
+                  <summary>{{ 'audit.fields' | t: { n: changes(e).length } }}</summary>
+                  <table class="diff">
+                    <thead>
+                      <tr><th scope="col">{{ 'audit.field' | t }}</th><th scope="col">{{ 'audit.before' | t }}</th><th scope="col">{{ 'audit.after' | t }}</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (c of changes(e); track c[0]) {
+                        <tr><th scope="row" dir="ltr">{{ c[0] }}</th><td class="old">{{ c[1].old ?? '—' }}</td><td>{{ c[1].new ?? '—' }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </details>
+              } @else {
+                <span class="muted">—</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if ((log.value()?.totalPages ?? 1) > 1) {
+    <nav class="pager" [attr.aria-label]="'common.pagination' | t">
+      <button type="button" class="btn btn--quiet btn--small" [disabled]="page() <= 1" (click)="set({ page: page() - 1 })">{{ 'common.previous' | t }}</button>
+      <span>{{ 'common.pageOf' | t: { page: page(), total: log.value()!.totalPages } }}</span>
+      <button type="button" class="btn btn--quiet btn--small" [disabled]="page() >= log.value()!.totalPages" (click)="set({ page: page() + 1 })">{{ 'common.next' | t }}</button>
+    </nav>
+  }
+</app-state-view>
+<p class="hint foot-hint">{{ 'audit.policy' | t }}</p>

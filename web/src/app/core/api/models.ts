@@ -691,3 +691,52 @@ export interface Expenses {
   byCategory: { categoryCode: string; total: number }[];
   items: PagedResult<Expense>;
 }
+
+// ---------- Phase 7: audit log, alerts, reports, dashboard ----------
+
+export interface AuditChange { old: string | null; new: string | null }
+export interface AuditLogEntry {
+  id: string; occurredAt: string; userId: string | null; userName: string; action: string; entityType: string; entityId: string;
+  branchId: string | null; changes: Record<string, AuditChange>;
+}
+
+export type NotificationKind = 'LowTank' | 'CashVariance' | 'WetStockVariance' | 'OverdueBill' | 'CalibrationDue' | 'PumpFault';
+export type NotificationSeverity = 'Info' | 'Warning' | 'Critical';
+export interface AppNotification {
+  id: string; branchId: string; kind: NotificationKind; severity: NotificationSeverity; params: Record<string, string>; link: string;
+  raisedAt: string; resolvedAt: string | null; isRead: boolean;
+}
+export interface UnreadCount { count: number; critical: number }
+
+export interface SalesTotalsReport { invoices: number; voided: number; litres: number; net: number; vat: number; total: number }
+export interface DailySales { day: string; invoices: number; litres: number; net: number; vat: number; total: number }
+export interface FuelSales { fuelProductId: string; fuelCode: string; fuelName: string; fuelNameAr: string | null; litres: number; net: number; total: number }
+export interface SalesReport {
+  from: string; to: string; totals: SalesTotalsReport; days: DailySales[]; byFuel: FuelSales[]; byPayment: { method: string; amount: number }[];
+}
+export interface FuelMargin {
+  fuelProductId: string; fuelCode: string; fuelName: string; fuelNameAr: string | null; litres: number; revenue: number;
+  unitCost: number | null; cost: number | null; margin: number | null; marginPerLitre: number | null;
+}
+export interface MarginReport {
+  from: string; to: string; fuels: FuelMargin[]; revenue: number; fuelCost: number | null; grossMargin: number | null; expenses: number;
+  operatingResult: number | null; costsComplete: boolean;
+}
+export interface VatReport {
+  from: string; to: string; salesNet: number; outputVat: number; purchasesNet: number; purchasesVat: number; expensesNet: number;
+  expensesVat: number; inputVat: number; netVatDue: number; simplifiedInvoices: number; standardInvoices: number;
+}
+
+export interface DaySalesPoint { day: string; total: number; litres: number }
+export interface TankLevel {
+  id: string; number: number; fuelCode: string; fuelName: string; fuelNameAr: string | null; colorHex: string; level: number; capacity: number; minLevel: number;
+}
+export interface BranchDashboard {
+  today: string; todaySales: SalesTotalsReport; last14Days: DaySalesPoint[]; tanks: TankLevel[];
+  openShift: { id: string; number: number; openedAt: string } | null; alerts: UnreadCount; safeBalance: number | null; owed: number | null;
+  overdue: number | null; lastClosedDay: string | null; monthExpenses: number | null;
+}
+export interface BranchOverview {
+  branchId: string; code: string; name: string; nameAr: string | null; todayTotal: number; todayLitres: number; shiftOpen: boolean;
+  lowTanks: number; activeAlerts: number; owed: number; lastClosedDay: string | null;
+}

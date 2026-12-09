@@ -1,33 +1,58 @@
-/* The day board echoes the station price sign: amber figures on the canopy colour. */
+/* The day board echoes the station price sign: amber takings on the canopy colour. Everything else sits on paper. */
 .board {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  background: var(--canopy-strong); border-radius: var(--radius-panel);
-  border-block-end: 4px solid var(--amber);
-  margin-block-end: var(--s-6);
+  display: flex; flex-wrap: wrap; margin-block-end: var(--s-5);
+  background: var(--canopy-strong); border-radius: var(--radius-panel); border-block-end: 4px solid var(--amber); overflow: hidden;
 }
-.cell { display: grid; gap: var(--s-1); padding: var(--s-5); }
-.cell + .cell { border-inline-start: 1px solid rgb(255 255 255 / 0.1); }
+.cell { display: grid; align-content: start; gap: var(--s-1); padding: var(--s-5); color: inherit; text-decoration: none; min-inline-size: 10rem;
+  & + & { border-inline-start: 1px solid rgb(255 255 255 / 0.08); } }
+.cell--key { flex: 1 1 18rem; }
+a.cell:hover .val { text-decoration: underline; text-underline-offset: 0.12em; text-decoration-thickness: 2px; }
 .lbl { color: var(--canopy-soft); font-size: var(--step--1); }
-.val { color: var(--amber); font-size: var(--step-4); font-weight: 600; line-height: 1; justify-self: start; }
+.val { font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--amber); font-size: clamp(2.8rem, 6vw, 4rem); text-shadow: 0 0 14px rgb(242 169 0 / 0.3); }
+.val--small { color: var(--lane); font-size: var(--step-3); text-shadow: none; }
 
-.cols { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); align-items: start; }
-.panel h2 { font-size: var(--step-1); margin-block-end: var(--s-4); }
-.branches { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
-.code { display: inline-block; min-width: 4.5rem; font-weight: 600; color: var(--canopy); }
-.count { font-size: var(--step-4); font-weight: 600; color: var(--canopy); margin-block-end: var(--s-3); }
-.muted { color: var(--asphalt-muted); }
-
-/* Today's takings sit on paper, not on the sign, so the day board stays the one dark element. */
-.today { margin-block-end: var(--s-6); }
-.today-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); margin-block-end: var(--s-3); h2 { font-size: var(--step-1); } }
-.today-figs {
-  display: flex; flex-wrap: wrap; background: var(--lane); border: 1px solid var(--kerb); border-radius: var(--radius-panel);
+.alert-strip {
+  display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-5); margin-block-end: var(--s-5);
+  background: var(--caution-soft); color: var(--asphalt); border-radius: var(--radius-control); text-decoration: none; font-weight: 500;
+  .lamp { inline-size: 0.8rem; block-size: 0.8rem; border-radius: 50%; background: var(--amber); flex: none; }
+  &.crit { background: var(--halt-soft); .lamp { background: var(--halt); } }
+  .go { margin-inline-start: auto; color: var(--canopy); text-decoration: underline; text-underline-offset: 0.18em; }
 }
-.fig-cell {
-  display: grid; gap: var(--s-1); padding: var(--s-4) var(--s-5); color: inherit; text-decoration: none;
+
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: var(--s-5); align-items: start; margin-block-end: var(--s-5); }
+.panel-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s-3); margin-block-end: var(--s-4);
+  h2 { font-size: var(--step-1); } }
+.hint, .muted { color: var(--asphalt-muted); }
+.hint { font-size: var(--step--1); }
+.neg { color: var(--halt); }
+
+/* Tank levels: a sight glass per tank in the fuel's colour, with the reorder line marked. */
+.levels { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.levels li { display: grid; grid-template-columns: minmax(7rem, 9rem) 1fr auto; align-items: center; gap: var(--s-2) var(--s-3); }
+.lv-name { font-size: var(--step--1); }
+.lv-track { position: relative; block-size: 1.1rem; background: var(--concrete); border: 1px solid var(--asphalt); border-radius: 3px; overflow: hidden; }
+.lv-fill { display: block; block-size: 100%; background: var(--fuel, var(--canopy)); border-inline-end: 2px solid var(--asphalt); }
+.lv-min { position: absolute; inset-block: 0; inline-size: 2px; background: var(--halt); }
+.lv-val { font-family: var(--font-sign); font-size: var(--step-1); font-weight: 600; min-inline-size: 5rem; text-align: end; }
+.lv-flag { grid-column: 2 / -1; justify-self: start; }
+
+.money {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); margin-block-end: var(--s-5);
+  background: var(--lane); border: 1px solid var(--kerb); border-radius: var(--radius-panel);
+}
+.m-cell { display: grid; gap: var(--s-1); padding: var(--s-4) var(--s-5); color: inherit; text-decoration: none;
   & + & { border-inline-start: 1px solid var(--concrete); }
   .lbl { color: var(--asphalt-muted); }
-}
-a.fig-cell:hover .fig--main { text-decoration: underline; text-underline-offset: 0.12em; }
-.fig { font-family: var(--font-sign); font-size: var(--step-3); font-weight: 600; line-height: 1; color: var(--asphalt); }
-.fig--main { font-size: var(--step-4); color: var(--canopy); }
+  &:hover .fig { text-decoration: underline; text-underline-offset: 0.12em; } }
+.fig { font-family: var(--font-sign); font-size: var(--step-2); font-weight: 600; line-height: 1.1; }
+
+.sec-h { font-size: var(--step-1); margin-block: var(--s-6) var(--s-3); }
+tr.here th, tr.here td { background: #f4f8f7; }
+.linkish { padding: 0; border: 0; background: none; font: inherit; color: var(--canopy); cursor: pointer; text-align: start; min-block-size: 2rem;
+  &:hover { text-decoration: underline; } }
+.code { display: inline-block; min-inline-size: 3.5rem; font-weight: 600; }
+.pending { margin-block-start: var(--s-5); max-inline-size: 28rem;
+  h2 { font-size: var(--step-1); margin-block-end: var(--s-3); } }
+.count { font-size: var(--step-4); font-weight: 600; color: var(--canopy); margin-block-end: var(--s-3); }
+
+table.data tbody th { background: none; font-weight: 400; font-size: inherit; color: inherit; }

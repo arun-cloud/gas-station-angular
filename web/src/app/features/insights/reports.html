@@ -1,0 +1,246 @@
+@if (session.branch(); as branch) {
+  <app-page-header [title]="'reports.title' | t" [subtitle]="i18n.localName(branch)">
+    <button type="button" class="btn btn--quiet" [disabled]="!!rangeError()" (click)="exportCsv()">{{ 'reports.exportCsv' | t }}</button>
+  </app-page-header>
+
+  <div class="filter-row">
+    <label>{{ 'reports.from' | t }}
+      <input class="input num" type="date" dir="ltr" [value]="from()" [max]="today()" (change)="setFrom($any($event.target).value)" />
+    </label>
+    <label>{{ 'reports.to' | t }}
+      <input class="input num" type="date" dir="ltr" [value]="to()" [max]="today()" (change)="setTo($any($event.target).value)" />
+    </label>
+    <div class="presets" role="group" [attr.aria-label]="'reports.quickRanges' | t">
+      @for (p of presets; track p) {
+        <button type="button" class="btn btn--quiet btn--small" [class.on]="isPreset(p)" [attr.aria-pressed]="isPreset(p)" (click)="applyPreset(p)">{{ presetKey(p) | t }}</button>
+      }
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" [attr.aria-label]="'reports.title' | t">
+    @for (t of tabs; track t) {
+      <button type="button" role="tab" [attr.aria-selected]="tab() === t" [class.on]="tab() === t" aria-controls="rep-panel" (click)="tab.set(t)">{{ tabKey(t) | t }}</button>
+    }
+  </div>
+
+  <div id="rep-panel" role="tabpanel">
+    @if (rangeError(); as err) {
+      <p class="state-msg" role="alert">{{ err | t }}</p>
+    } @else {
+      @switch (tab()) {
+        @case ('sales') {
+          <app-state-view [status]="sales.status()" [error]="sales.error()" [empty]="salesEmpty()" [emptyText]="'reports.noSales' | t" (retry)="sales.reload()">
+            @if (sales.value(); as r) {
+              <section class="board" [attr.aria-label]="'reports.sales' | t">
+                <div class="cell">
+                  <span class="lbl">{{ 'reports.takings' | t }} <small>{{ currency() }}</small></span>
+                  <span class="val num" dir="ltr">{{ r.totals.total | money }}</span>
+                </div>
+                <div class="cell">
+                  <span class="lbl">{{ 'sales.litres' | t }}</span>
+                  <span class="val val--small num" dir="ltr">{{ r.totals.litres | litres: 0 }}</span>
+                </div>
+                <div class="cell">
+                  <span class="lbl">{{ 'reports.invoices' | t }}</span>
+                  <span class="val val--small num" dir="ltr">{{ r.totals.invoices }}</span>
+                  @if (r.totals.voided) { <span class="lbl">{{ 'reports.voided' | t: { n: r.totals.voided } }}</span> }
+                </div>
+                <div class="cell">
+                  <span class="lbl">{{ 'reports.outputVat' | t }} <small>{{ currency() }}</small></span>
+                  <span class="val val--small num" dir="ltr">{{ r.totals.vat | money }}</span>
+                </div>
+              </section>
+
+              <section class="panel chart-panel">
+                <div class="panel-h">
+                  <h2>{{ 'reports.dailyTakings' | t }}</h2>
+                  <span class="hint">{{ 'reports.chartHint' | t: { cur: currency() } }}</span>
+                </div>
+                <app-column-chart [points]="dayPoints()" [highlight]="today()" [caption]="'reports.dailyTakings' | t"
+                                  [labelEvery]="labelEvery()" [tickFormat]="moneyTick" />
+              </section>
+
+              <div class="split">
+                <section class="panel">
+                  <h2 class="panel-title">{{ 'reports.byFuel' | t }}</h2>
+                  <ul class="hbars">
+                    @for (f of r.byFuel; track f.fuelProductId) {
+                      <li>
+                        <span class="hb-name">{{ fuelName(f) }}</span>
+                        <span class="hb-track" aria-hidden="true"><span class="hb-bar" [style.inline-size.%]="pct(f.total, fuelMax())"></span></span>
+                        <span class="hb-val num" dir="ltr">{{ f.total | money: 0 }}</span>
+                        <span class="hb-sub hint">{{ 'reports.litresOf' | t: { l: (f.litres | litres: 0) } }}</span>
+                      </li>
+                    }
+                  </ul>
+                </section>
+                <section class="panel">
+                  <h2 class="panel-title">{{ 'reports.byPayment' | t }}</h2>
+                  <ul class="hbars">
+                    @for (p of r.byPayment; track p.method) {
+                      <li>
+                        <span class="hb-name">{{ methodName(p.method) }}</span>
+                        <span class="hb-track" aria-hidden="true"><span class="hb-bar" [style.inline-size.%]="pct(p.amount, payMax())"></span></span>
+                        <span class="hb-val num" dir="ltr">{{ p.amount | money: 0 }}</span>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              </div>
+
+              <h2 class="sec-h">{{ 'reports.byDay' | t }}</h2>
+              <div class="table-wrap">
+                <table class="data">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'reports.day' | t }}</th>
+                      <th scope="col" class="end">{{ 'reports.invoices' | t }}</th>
+                      <th scope="col" class="end">{{ 'sales.litres' | t }}</th>
+                      <th scope="col" class="end">{{ 'reports.net' | t }}</th>
+                      <th scope="col" class="end">{{ 'sales.vat' | t }}</th>
+                      <th scope="col" class="end">{{ 'sales.total' | t }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (d of r.days; track d.day) {
+                      @if (d.invoices) {
+                        <tr>
+                          <td class="num" dir="ltr">{{ d.day | d }}</td>
+                          <td class="end num">{{ d.invoices }}</td>
+                          <td class="end num" dir="ltr">{{ d.litres | litres: 0 }}</td>
+                          <td class="end num" dir="ltr">{{ d.net | money }}</td>
+                          <td class="end num" dir="ltr">{{ d.vat | money }}</td>
+                          <td class="end num" dir="ltr">{{ d.total | money }}</td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td>{{ 'reports.total' | t }}</td>
+                      <td class="end num">{{ r.totals.invoices }}</td>
+                      <td class="end num" dir="ltr">{{ r.totals.litres | litres: 0 }}</td>
+                      <td class="end num" dir="ltr">{{ r.totals.net | money }}</td>
+                      <td class="end num" dir="ltr">{{ r.totals.vat | money }}</td>
+                      <td class="end num" dir="ltr">{{ r.totals.total | money }}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            }
+          </app-state-view>
+        }
+
+        @case ('margin') {
+          <app-state-view [status]="margin.status()" [error]="margin.error()" [empty]="marginEmpty()" [emptyText]="'reports.noSales' | t" (retry)="margin.reload()">
+            @if (margin.value(); as m) {
+              <section class="board" [attr.aria-label]="'reports.margin' | t">
+                <div class="cell">
+                  <span class="lbl">{{ 'reports.grossMargin' | t }} <small>{{ currency() }}</small></span>
+                  <span class="val num" dir="ltr" [class.val--alarm]="(m.grossMargin ?? 0) < 0">{{ m.grossMargin === null ? '—' : (m.grossMargin | money) }}</span>
+                </div>
+                <div class="cell">
+                  <span class="lbl">{{ 'reports.revenueNet' | t }}</span>
+                  <span class="val val--small num" dir="ltr">{{ m.revenue | money }}</span>
+                </div>
+                <div class="cell">
+                  <span class="lbl">{{ 'reports.fuelCost' | t }}</span>
+                  <span class="val val--small num" dir="ltr">{{ m.fuelCost === null ? '—' : (m.fuelCost | money) }}</span>
+                </div>
+                <div class="cell">
+                  <span class="lbl">{{ 'reports.expensesNet' | t }}</span>
+                  <span class="val val--small num" dir="ltr">{{ m.expenses | money }}</span>
+                </div>
+                <div class="cell">
+                  <span class="lbl">{{ 'reports.operating' | t }}</span>
+                  <span class="val val--small num" dir="ltr" [class.val--alarm]="(m.operatingResult ?? 0) < 0">{{ m.operatingResult === null ? '—' : (m.operatingResult | money) }}</span>
+                </div>
+              </section>
+              @if (!m.costsComplete) {
+                <p class="notice" role="note">{{ 'reports.costsMissing' | t }}</p>
+              }
+              <div class="table-wrap">
+                <table class="data">
+                  <caption class="visually-hidden">{{ 'reports.marginByFuel' | t }}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'reports.fuel' | t }}</th>
+                      <th scope="col" class="end">{{ 'sales.litres' | t }}</th>
+                      <th scope="col" class="end">{{ 'reports.revenueNet' | t }}</th>
+                      <th scope="col" class="end">{{ 'reports.unitCost' | t }}</th>
+                      <th scope="col" class="end">{{ 'reports.cost' | t }}</th>
+                      <th scope="col" class="end">{{ 'reports.marginCol' | t }}</th>
+                      <th scope="col" class="end">{{ 'reports.perLitre' | t }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (f of m.fuels; track f.fuelProductId) {
+                      <tr>
+                        <td>{{ fuelName(f) }}</td>
+                        <td class="end num" dir="ltr">{{ f.litres | litres: 0 }}</td>
+                        <td class="end num" dir="ltr">{{ f.revenue | money }}</td>
+                        <td class="end num" dir="ltr">{{ f.unitCost === null ? '—' : (f.unitCost | money: 4) }}</td>
+                        <td class="end num" dir="ltr">{{ f.cost === null ? '—' : (f.cost | money) }}</td>
+                        <td class="end num" dir="ltr" [class.neg]="(f.margin ?? 0) < 0">{{ f.margin === null ? '—' : (f.margin | money) }}</td>
+                        <td class="end num" dir="ltr">{{ f.marginPerLitre === null ? '—' : (f.marginPerLitre | money: 3) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <p class="hint foot-hint">{{ 'reports.marginHow' | t }}</p>
+            }
+          </app-state-view>
+        }
+
+        @case ('vat') {
+          <app-state-view [status]="vat.status()" [error]="vat.error()" [empty]="false" [emptyText]="''" (retry)="vat.reload()">
+            @if (vat.value(); as v) {
+              <section class="board" [attr.aria-label]="'reports.vat' | t">
+                <div class="cell">
+                  <span class="lbl">{{ (v.netVatDue < 0 ? 'reports.vatRefund' : 'reports.vatDue') | t }} <small>{{ currency() }}</small></span>
+                  <span class="val num" dir="ltr">{{ (v.netVatDue < 0 ? -v.netVatDue : v.netVatDue) | money }}</span>
+                </div>
+                <div class="cell">
+                  <span class="lbl">{{ 'reports.outputVat' | t }}</span>
+                  <span class="val val--small num" dir="ltr">{{ v.outputVat | money }}</span>
+                </div>
+                <div class="cell">
+                  <span class="lbl">{{ 'reports.inputVat' | t }}</span>
+                  <span class="val val--small num" dir="ltr">{{ v.inputVat | money }}</span>
+                </div>
+                <div class="cell">
+                  <span class="lbl">{{ 'reports.invoiceKinds' | t }}</span>
+                  <span class="lbl">{{ 'reports.invoiceSplit' | t: { s: v.simplifiedInvoices, t: v.standardInvoices } }}</span>
+                </div>
+              </section>
+              <div class="table-wrap">
+                <table class="data">
+                  <caption class="visually-hidden">{{ 'reports.vat' | t }}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'reports.line' | t }}</th>
+                      <th scope="col" class="end">{{ 'reports.net' | t }}</th>
+                      <th scope="col" class="end">{{ 'sales.vat' | t }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><th scope="row">{{ 'reports.vatSales' | t }}</th><td class="end num" dir="ltr">{{ v.salesNet | money }}</td><td class="end num" dir="ltr">{{ v.outputVat | money }}</td></tr>
+                    <tr><th scope="row">{{ 'reports.vatBills' | t }}</th><td class="end num" dir="ltr">{{ v.purchasesNet | money }}</td><td class="end num" dir="ltr">{{ v.purchasesVat | money }}</td></tr>
+                    <tr><th scope="row">{{ 'reports.vatExpenses' | t }}</th><td class="end num" dir="ltr">{{ v.expensesNet | money }}</td><td class="end num" dir="ltr">{{ v.expensesVat | money }}</td></tr>
+                  </tbody>
+                  <tfoot>
+                    <tr><td>{{ 'reports.netDue' | t }}</td><td></td><td class="end num" dir="ltr">{{ v.netVatDue | money }}</td></tr>
+                  </tfoot>
+                </table>
+              </div>
+              <p class="hint foot-hint">{{ 'reports.vatHow' | t }}</p>
+            }
+          </app-state-view>
+        }
+      }
+    }
+  </div>
+} @else {
+  <app-branch-required />
+}

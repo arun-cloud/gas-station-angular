@@ -5,6 +5,7 @@ import { EnumLabelPipe, I18nService, TranslatePipe } from '../core/i18n/i18n.ser
 import { SessionStore } from '../core/state/session-store';
 import { TranslationKey } from '../core/i18n/en';
 import { UserRole } from '../core/api/models';
+import { AlertsStore } from '../features/insights/alerts-store';
 
 interface NavItem {
   path: string;
@@ -30,6 +31,7 @@ const NAV: readonly NavGroup[] = [
       { path: '/shift', label: 'nav.shift', roles: ALL },
       { path: '/sales/new', label: 'nav.newSale', roles: ALL },
       { path: '/sales', label: 'nav.sales', roles: ALL },
+      { path: '/notifications', label: 'nav.notifications', roles: ALL },
     ],
   },
   {
@@ -51,6 +53,7 @@ const NAV: readonly NavGroup[] = [
       { path: '/payables', label: 'nav.payables', roles: MANAGERS },
       { path: '/expenses', label: 'nav.expenses', roles: MANAGERS },
       { path: '/suppliers', label: 'nav.suppliers', roles: MANAGERS },
+      { path: '/reports', label: 'nav.reports', roles: MANAGERS },
     ],
   },
   {
@@ -58,6 +61,7 @@ const NAV: readonly NavGroup[] = [
     items: [
       { path: '/branches', label: 'nav.branches', roles: ADMIN },
       { path: '/users', label: 'nav.users', roles: ADMIN },
+      { path: '/audit', label: 'nav.audit', roles: ADMIN },
       { path: '/settings', label: 'nav.settings', roles: MANAGERS },
     ],
   },
@@ -74,6 +78,7 @@ export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly i18n = inject(I18nService);
   protected readonly session = inject(SessionStore);
+  protected readonly alerts = inject(AlertsStore);
   protected readonly menuOpen = signal(false);
 
   protected readonly nav = computed(() =>

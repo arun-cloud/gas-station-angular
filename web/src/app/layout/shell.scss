@@ -66,7 +66,20 @@ nav a {
 .branch { display: flex; align-items: center; gap: var(--s-2); font-size: var(--step--1); color: var(--asphalt-muted);
   select { width: auto; min-width: 14rem; }
 }
-.lang { margin-inline-start: auto; }
+.lang { margin-inline-start: 0; }
+/* Alerts bell: a lamp on the pump. Amber badge for unread, red when anything is critical. */
+.bell {
+  position: relative; margin-inline-start: auto; display: inline-grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem;
+  border-radius: var(--radius-control); color: var(--canopy); border: 1px solid transparent;
+  &:hover, &.on { background: var(--canopy-soft); }
+  .icon { inline-size: 1.4rem; block-size: 1.4rem; }
+}
+.badge {
+  position: absolute; inset-block-start: 0.15rem; inset-inline-end: 0.05rem; min-inline-size: 1.25rem; block-size: 1.25rem; padding-inline: 0.3rem;
+  display: grid; place-items: center; border-radius: 999px; background: var(--amber); color: var(--asphalt);
+  font-size: 0.72rem; font-weight: 700; line-height: 1; border: 2px solid var(--lane);
+}
+.crit .badge { background: var(--halt); color: #fff; }
 .menu { display: none; }
 
 main { padding: var(--s-6); outline: none; max-width: 80rem; width: 100%; }
