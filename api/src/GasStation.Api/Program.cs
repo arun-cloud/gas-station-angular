@@ -17,6 +17,8 @@ var config = builder.Configuration;
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(config);
+builder.Services.AddOptions<GasStation.Api.Jobs.NotificationOptions>().Bind(config.GetSection(GasStation.Api.Jobs.NotificationOptions.Section));
+builder.Services.AddHostedService<GasStation.Api.Jobs.NotificationScanner>();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();

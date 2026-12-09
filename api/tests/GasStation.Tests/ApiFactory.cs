@@ -31,6 +31,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:Issuer", "test");
         builder.UseSetting("Jwt:Audience", "test");
         builder.UseSetting("Seed:AdminEmail", AdminEmail);
+        builder.UseSetting("Notifications:ScanEnabled", "false");
         builder.UseSetting("Seed:AdminPassword", AdminPassword);
         builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.UseSetting("Database:SeedOnStartup", "false");
@@ -41,7 +42,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             _connection.Open();
             services.AddDbContext<AppDbContext>((sp, o) =>
-                o.UseSqlite(_connection).AddInterceptors(sp.GetRequiredService<AuditableEntityInterceptor>()));
+                o.UseSqlite(_connection).AddInterceptors(sp.GetRequiredService<AuditableEntityInterceptor>(), sp.GetRequiredService<AuditTrailInterceptor>()));
         });
     }
 

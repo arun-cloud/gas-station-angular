@@ -42,7 +42,8 @@ public sealed class AuthService(
 
         if (!await users.CheckPasswordAsync(user, r.Password))
         {
-            await users.AccessFailedAsync(user);
+            Audit(user.Id, "SignInFailed");
+            await users.AccessFailedAsync(user); // saves the audit row too
             throw new UnauthorizedException();
         }
         await users.ResetAccessFailedCountAsync(user);
@@ -53,7 +54,8 @@ public sealed class AuthService(
             throw new ForbiddenException("Your account has been disabled.");
 
         user.LastLoginAt = clock.GetUtcNow().UtcDateTime;
-        await users.UpdateAsync(user);
+        Audit(user.Id, "SignedIn");
+        await users.UpdateAsync(user); // saves the audit row too
         return await IssueTokensAsync(user, ct);
     }
 
@@ -127,4 +129,10 @@ public sealed class AuthService(
             .Select(b => new BranchSummaryDto(b.Id, b.Code, b.Name, b.NameAr)).ToListAsync(ct);
         return new CurrentUserDto(user.Id, user.FullName, user.Email ?? string.Empty, user.Role, user.Status, branches);
     }
+
+    /// <summary>Queues a security event; it is written with the next save of the user record.</summary>
+    private void Audit(Guid userId, string action) => db.AuditLogs.Add(new AuditLog
+    {
+        OccurredAt = clock.GetUtcNow().UtcDateTime, UserId = userId, Action = action, EntityType = "ApplicationUser", EntityId = userId.ToString(),
+    });
 }

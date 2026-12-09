@@ -26,6 +26,12 @@ public sealed class ReconciliationService(
         return await PeriodsAsync(branchId, tankId, start, end, settings.WetStockTolerancePercent, ct);
     }
 
+    public async Task<IReadOnlyList<WetStockPeriodDto>> WetStockForSystemAsync(Guid branchId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
+    {
+        var settings = await BusinessDay.LoadSettingsAsync(db, ct);
+        return await PeriodsAsync(branchId, null, fromUtc, toUtc, settings.WetStockTolerancePercent, ct);
+    }
+
     public async Task<DayReconciliationDto> DayAsync(Guid branchId, DateOnly? day, CancellationToken ct = default)
     {
         await access.EnsureAccessAsync(branchId, ct);

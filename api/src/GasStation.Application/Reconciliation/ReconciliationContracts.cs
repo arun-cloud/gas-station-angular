@@ -38,6 +38,8 @@ public sealed record DayCloseListItemDto(DateOnly BusinessDay, DateTime ClosedAt
 public interface IReconciliationService
 {
     Task<IReadOnlyList<WetStockPeriodDto>> WetStockAsync(Guid branchId, Guid? tankId, DateOnly from, DateOnly to, CancellationToken ct = default);
+    /// <summary>Wet stock for system jobs (notification scan). No user, so no branch access check: never expose through the API.</summary>
+    Task<IReadOnlyList<WetStockPeriodDto>> WetStockForSystemAsync(Guid branchId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default);
     Task<DayReconciliationDto> DayAsync(Guid branchId, DateOnly? day, CancellationToken ct = default);
     Task<DayReconciliationDto> CloseDayAsync(CloseDayRequest request, CancellationToken ct = default);
     Task<PagedResult<DayCloseListItemDto>> ClosedDaysAsync(Guid branchId, PageQuery page, CancellationToken ct = default);

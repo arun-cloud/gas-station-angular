@@ -12,6 +12,7 @@ using GasStation.Application.Maintenance;
 using GasStation.Application.Stock;
 using GasStation.Application.Reconciliation;
 using GasStation.Application.Purchasing;
+using GasStation.Application.Insights;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GasStation.Application;
@@ -39,6 +40,10 @@ public static class DependencyInjection
         services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
         services.AddScoped<ISupplierInvoiceService, SupplierInvoiceService>();
         services.AddScoped<IExpenseService, ExpenseService>();
+        services.AddScoped<IAuditLogService, AuditLogService>();
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IDashboardService, DashboardService>();
         return services;
     }
 }

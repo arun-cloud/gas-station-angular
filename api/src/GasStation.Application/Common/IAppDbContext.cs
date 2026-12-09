@@ -35,6 +35,9 @@ public interface IAppDbContext
     DbSet<SupplierInvoice> SupplierInvoices { get; }
     DbSet<SupplierPayment> SupplierPayments { get; }
     DbSet<Expense> Expenses { get; }
+    DbSet<AuditLog> AuditLogs { get; }
+    DbSet<Notification> Notifications { get; }
+    DbSet<NotificationRead> NotificationReads { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
