@@ -2,7 +2,7 @@
 
 .skip {
   position: absolute; inset-inline-start: var(--s-3); inset-block-start: -4rem; z-index: 100;
-  padding: var(--s-2) var(--s-4); background: var(--amber); color: var(--asphalt);
+  padding: var(--s-2) var(--s-4); background: var(--canopy); color: var(--lane); border-radius: var(--radius-control);
   &:focus { inset-block-start: var(--s-3); }
 }
 
@@ -15,46 +15,48 @@
 .rail {
   position: sticky; top: 0; height: 100dvh;
   display: flex; flex-direction: column;
-  background: var(--canopy); color: var(--lane);
+  background: var(--lane); color: var(--asphalt);
+  border-inline-end: 1px solid var(--kerb);
   overflow-y: auto; overscroll-behavior: contain;
 }
 
-/* The station totem: the one loud element. Branch code set like a forecourt price sign. */
+/* Station badge: branch code in a green tile beside the branch name. */
 .totem {
-  display: grid; gap: var(--s-1);
-  padding: var(--s-5) var(--s-5) var(--s-4);
-  background: var(--canopy-strong);
-  border-block-end: 4px solid var(--amber);
+  display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--s-3);
+  padding: var(--s-5) var(--s-4) var(--s-4);
 }
 .totem-code {
-  font-size: var(--step-4); font-weight: 600; line-height: 1;
-  color: var(--amber);
-  text-shadow: 0 0 12px rgb(242 169 0 / 0.35);
+  display: grid; place-items: center; min-inline-size: 2.75rem; block-size: 2.75rem; padding-inline: var(--s-2);
+  border-radius: var(--radius-control); background: var(--canopy); color: var(--lane);
+  font-size: var(--step--1); font-weight: 700; line-height: 1;
 }
-.totem-name { font-size: var(--step--1); color: var(--canopy-soft); }
+.totem-name { font-size: var(--step--1); font-weight: 600; color: var(--asphalt); line-height: 1.3; }
 
-nav { padding-block: var(--s-2) var(--s-4); }
-nav ul { list-style: none; margin: 0; padding: 0; }
+nav { padding-block: 0 var(--s-4); }
+nav ul { list-style: none; margin: 0; padding: 0 var(--s-3); display: grid; gap: 2px; }
 .nav-group {
-  margin: var(--s-4) var(--s-5) var(--s-1); font-size: var(--step--1); font-weight: 500; color: var(--canopy-soft); opacity: 0.85;
+  margin: var(--s-4) var(--s-5) var(--s-1); font-size: 0.72rem; font-weight: 600; color: var(--asphalt-muted);
+  text-transform: uppercase; letter-spacing: 0.06em;
 }
+:host-context([dir='rtl']) .nav-group { text-transform: none; letter-spacing: 0; font-size: var(--step--1); }
 nav a {
-  display: block; padding: var(--s-2) var(--s-5); min-block-size: 2.5rem;
-  color: var(--canopy-soft); text-decoration: none;
-  border-inline-start: 4px solid transparent;
-  &:hover { color: var(--lane); background: rgb(255 255 255 / 0.06); }
-  &.on { color: var(--lane); font-weight: 600; border-inline-start-color: var(--amber); background: rgb(255 255 255 / 0.08); }
+  display: flex; align-items: center; padding: var(--s-2) var(--s-3); min-block-size: 2.5rem;
+  color: #43524c; text-decoration: none; font-weight: 500;
+  border-radius: var(--radius-control);
+  transition: background-color 0.15s ease, color 0.15s ease;
+  &:hover { color: var(--asphalt); background: var(--concrete); }
+  &.on { color: var(--canopy); font-weight: 600; background: var(--canopy-soft); }
 }
 
 .rail-foot {
   margin-block-start: auto; padding: var(--s-4) var(--s-5);
   display: grid; gap: var(--s-1);
-  border-block-start: 1px solid rgb(255 255 255 / 0.12);
+  border-block-start: 1px solid var(--kerb);
   font-size: var(--step--1);
 }
 .who { font-weight: 600; }
-.role { color: var(--canopy-soft); }
-.link { justify-self: start; padding: 0; margin-block-start: var(--s-2); background: none; border: 0; color: var(--lane); text-decoration: underline; font: inherit; cursor: pointer; }
+.role { color: var(--asphalt-muted); }
+.link { justify-self: start; padding: 0; margin-block-start: var(--s-2); background: none; border: 0; color: var(--canopy); text-decoration: underline; font: inherit; font-weight: 500; cursor: pointer; }
 
 .work { min-width: 0; display: flex; flex-direction: column; }
 

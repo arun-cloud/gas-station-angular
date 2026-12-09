@@ -1,74 +1,82 @@
-# Design system: "Forecourt"
+# Design system: "Oasis"
 
-The brief asked for a look that does not read as a generic AI-made dashboard. The direction comes from the place the
-product is used: the fuel station forecourt.
+The first theme ("Forecourt": petrol-blue rail, amber price-sign figures, flat grey) was replaced in December 2026
+after the owner reviewed four complete alternatives side by side and picked this one. The goal is a calm, modern
+look that stays readable for long shifts: light surfaces, one green accent, soft depth.
 
-## Source material
+## Principles
 
-- **The canopy**: the deep petrol-blue band over the pumps. It becomes the navigation rail and the primary colour.
-- **The price totem**: tall condensed amber figures on a dark sign. It becomes the one loud element, used only for
-  figures people read at a glance (the branch code in the rail, the day board on the Today screen, later meter totals).
-- **Concrete, kerb and lane paint**: cool grey ground, light grey kerbs as borders, white lanes as surfaces.
+- **One accent.** Green marks what you can act on or what is selected, and the key figure on each summary card.
+  Everything else is neutral.
+- **Cards for grouping, not decoration.** Panels, tables and summary boards are white cards with a soft shadow on a
+  light grey-green page. Rows inside a card are ruled, not zebra-striped.
+- **Amber means warning, and only that.** Alert strips, unread lamps, variance edges. It is never used for text on
+  light backgrounds (use `--amber-ink`).
+- **Status is text plus colour**, shown as rounded pills.
 
 ## Tokens
 
+Token names are kept from the first theme so component styles did not need renaming. They live in
+`web/src/styles.scss`; components use the custom properties only.
+
 | Token | Hex | Use |
 |-------|-----|-----|
-| `--canopy` | `#0E3B43` | Rail, primary buttons, selected states |
-| `--canopy-strong` | `#082A30` | Totem and day board backgrounds, button hover |
-| `--amber` | `#F2A900` | Readout figures on dark, focus ring. Never text on light backgrounds |
-| `--amber-ink` | `#7A5500` | Amber-family text on light (warnings) |
-| `--concrete` | `#E7E9E4` | Page background |
-| `--lane` | `#FFFFFF` | Panels, tables, sheets |
-| `--kerb` | `#C9CEC8` | Borders |
-| `--asphalt` | `#23282C` | Body text |
-| `--go` / `--halt` | `#23633E` / `#B3261E` | Status with matching soft backgrounds; always paired with a text label |
+| `--canopy` | `#0A7558` | Primary green: buttons, selected states, key figures, links, focus ring |
+| `--canopy-strong` | `#075E47` | Hover on primary |
+| `--canopy-soft` | `#E2F2EB` | Selected backgrounds (active nav item, highlighted row), focus halo |
+| `--concrete` | `#F4F7F6` | Page background |
+| `--surface-2` | `#F7FAF9` | Table header band, row hover, quiet button hover |
+| `--lane` | `#FFFFFF` | Cards, tables, sheets, sidebar |
+| `--kerb` | `#E1E8E5` | Borders and dividers |
+| `--kerb-strong` | `#7F8F88` | Form field edges (3:1 on white and on the page) |
+| `--asphalt` / `--asphalt-muted` | `#13201B` / `#5B6B65` | Body text / secondary text |
+| `--amber` / `--amber-ink` | `#E5A00D` / `#8A5A00` | Warning fills and edges / warning text |
+| `--go` / `--halt` / `--info` | `#157347` / `#B42318` / `#175CD3` | Status, each with a matching `-soft` background |
+| `--shadow-card` | two soft layers | Cards, tables, summary boards |
 
 Type:
-- **IBM Plex Sans Arabic** for all text. One family covers Arabic and Latin with matching weight and rhythm.
-- **Barlow Condensed** for figures only (class `.num`): codes, litres, money, times. Tabular numerals, sign-like.
+- **Readex Pro** for all text and figures (bundled through `@fontsource/readex-pro`, weights 400–700). One family
+  covers Arabic and Latin with matching weight and rhythm.
+- Figures (class `.num`) use the same family with tabular numerals so columns line up.
 - Scale: ratio 1.25 from 15px (`--step--1` to `--step-4`).
 
-Shape: 3px radius on controls, 6px on panels, no drop shadows. Tables are ruled, not zebra-striped.
+Shape: 10px radius on controls, 14px on cards, pill-shaped status badges.
 
 ## Layout
 
 ```
-┌──────────┬──────────────────────────────────────┐
-│ TOTEM    │ top bar: branch switcher · language  │
-│ RUH-01   ├──────────────────────────────────────┤
-│──amber───│ Page title                [action]   │
-│ Today    │ subtitle                             │
-│ Branches │ filters ............ search          │
-│ Users    │ ┌──────────── table ───────────────┐ │
-│ Settings │ └──────────────────────────────────┘ │
-│ user     │                                      │
-└──────────┴──────────────────────────────────────┘
+┌──────────────────────────────────────┬──────────┐
+│ language · alerts   (top bar, white) │ [MAIN]   │
+├──────────────────────────────────────┤ Branch   │
+│ [action]                  Page title │ ──────── │
+│                             subtitle │ ▌Today ▐ │  ← active item: green text on soft green
+│ ┌── summary card ─────────────────┐  │ Shift    │
+│ │ 0.00 (large green figure) │ … │ │  │ Sales    │
+│ └─────────────────────────────────┘  │ …        │
+│ ┌──────────── table card ─────────┐  │ user     │
+│ └─────────────────────────────────┘  │          │
+└──────────────────────────────────────┴──────────┘
+                     (Arabic, right-to-left)
 ```
 
-- The rail sits on the start side, so it moves to the right in Arabic. All spacing uses logical properties
+- The white sidebar sits on the start side, so it is on the right in Arabic. All spacing uses logical properties
   (`margin-inline-start`, `inset-inline-*`), so RTL needs no separate stylesheet.
+- The branch code sits in a green tile at the top of the sidebar, beside the branch name.
+- Summary boards (Today, Shift, Sales, Prices, Cash, Close day, Purchasing, Insights, New sale) are white cards with
+  the main figure in large green numerals and the rest in body text.
 - Forms open in a side sheet (native `<dialog>`) so the list stays in view. Focus trapping and Escape come from the
   browser.
-- Below 52rem the rail becomes a slide-in drawer.
-
-## UI UX Pro Max cross-check
-
-Arun asked to run the UI UX Pro Max skill (nextlevelbuilder/ui-ux-pro-max-skill). Its design-system generator, for
-"fuel station operations dashboard", recommended:
-
-- Pattern: App shell with sidebar, filter bar, status strip, data table, detail panel. **Adopted.**
-- Density 8/10, keyboard-first, semantic status badges, 1px borders. **Adopted.**
-- Checklist items: SVG icons not emoji, 44px touch targets, visible focus, reduced motion, 4.5:1 contrast. **Adopted**
-  (controls are 44px tall; small buttons 36px only inside dense tables).
-- Palette slate `#334155` + green `#059669` and Fira Sans/Fira Code. **Not adopted.** That combination is the generic
-  admin look the brief rejects, and Fira has no Arabic glyphs.
+- Below 52rem the sidebar becomes a slide-in drawer.
 
 ## Accessibility
 
-- axe-core (WCAG 2.1 AA) runs clean on every Phase 1 screen in both languages.
-- Status always has text plus colour. Focus ring is a 3px amber outline. Skip link to main content.
-- Motion: only the sheet slide and the loading blink; both stop under `prefers-reduced-motion`.
+- Text colours meet 4.5:1 on their backgrounds; field edges and the focus ring meet 3:1.
+- Focus ring: 2px green outline with a soft green halo. Skip link to main content.
+- Status always has text plus colour.
+- Controls are 44px tall; small buttons are 36px, used only inside dense tables.
+- Motion: colour transitions, the sheet slide and the loading blink; all stop under `prefers-reduced-motion`.
+- The earlier axe-core pass (see `ACCESSIBILITY.md`) was run on the first theme; re-run it on the new theme before
+  go-live.
 
 ## Copy
 

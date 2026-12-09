@@ -1,15 +1,15 @@
 /* The day board echoes the station price sign: amber takings on the canopy colour. Everything else sits on paper. */
 .board {
   display: flex; flex-wrap: wrap; margin-block-end: var(--s-5);
-  background: var(--canopy-strong); border-radius: var(--radius-panel); border-block-end: 4px solid var(--amber); overflow: hidden;
+  background: var(--lane); border: 1px solid var(--kerb); box-shadow: var(--shadow-card); border-radius: var(--radius-panel); overflow: hidden;
 }
 .cell { display: grid; align-content: start; gap: var(--s-1); padding: var(--s-5); color: inherit; text-decoration: none; min-inline-size: 10rem;
-  & + & { border-inline-start: 1px solid rgb(255 255 255 / 0.08); } }
+  & + & { border-inline-start: 1px solid var(--kerb); } }
 .cell--key { flex: 1 1 18rem; }
 a.cell:hover .val { text-decoration: underline; text-underline-offset: 0.12em; text-decoration-thickness: 2px; }
-.lbl { color: var(--canopy-soft); font-size: var(--step--1); }
-.val { font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--amber); font-size: clamp(2.8rem, 6vw, 4rem); text-shadow: 0 0 14px rgb(242 169 0 / 0.3); }
-.val--small { color: var(--lane); font-size: var(--step-3); text-shadow: none; }
+.lbl { color: var(--asphalt-muted); font-size: var(--step--1); }
+.val { font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--canopy); font-size: clamp(2.8rem, 6vw, 4rem); }
+.val--small { color: var(--asphalt); font-size: var(--step-3); }
 
 .alert-strip {
   display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-5); margin-block-end: var(--s-5);
@@ -47,7 +47,7 @@ a.cell:hover .val { text-decoration: underline; text-underline-offset: 0.12em; t
 .fig { font-family: var(--font-sign); font-size: var(--step-2); font-weight: 600; line-height: 1.1; }
 
 .sec-h { font-size: var(--step-1); margin-block: var(--s-6) var(--s-3); }
-tr.here th, tr.here td { background: #f4f8f7; }
+tr.here th, tr.here td { background: var(--canopy-soft); }
 .linkish { padding: 0; border: 0; background: none; font: inherit; color: var(--canopy); cursor: pointer; text-align: start; min-block-size: 2rem;
   &:hover { text-decoration: underline; } }
 .code { display: inline-block; min-inline-size: 3.5rem; font-weight: 600; }

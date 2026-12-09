@@ -19,13 +19,13 @@ small { font-size: var(--step--1); }
 /* Dark board strip: one amber key figure, quieter companions. */
 .board {
   display: flex; flex-wrap: wrap; margin-block-end: var(--s-5);
-  background: var(--canopy-strong); border-radius: var(--radius-panel); border-block-end: 4px solid var(--amber); overflow: hidden;
+  background: var(--lane); border: 1px solid var(--kerb); box-shadow: var(--shadow-card); border-radius: var(--radius-panel); overflow: hidden;
 }
-.cell { display: grid; align-content: start; gap: var(--s-1); padding: var(--s-5); & + & { border-inline-start: 1px solid rgb(255 255 255 / 0.08); } }
-.lbl { color: var(--canopy-soft); font-size: var(--step--1); }
-.val { font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--amber); font-size: clamp(2.6rem, 5vw, 3.6rem); text-shadow: 0 0 14px rgb(242 169 0 / 0.3); }
-.val--small { color: var(--lane); font-size: var(--step-3); text-shadow: none; }
-.val--alarm { color: #ff8a80; }
+.cell { display: grid; align-content: start; gap: var(--s-1); padding: var(--s-5); & + & { border-inline-start: 1px solid var(--kerb); } }
+.lbl { color: var(--asphalt-muted); font-size: var(--step--1); }
+.val { font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--canopy); font-size: clamp(2.6rem, 5vw, 3.6rem); }
+.val--small { color: var(--asphalt); font-size: var(--step-3); }
+.val--alarm { color: var(--halt); }
 a.cell { color: inherit; text-decoration: none; &:hover .val--small { text-decoration: underline; text-underline-offset: 0.15em; } }
 
 /* Alerts: each row has a lamp like the warning light on a dispenser head. */

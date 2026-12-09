@@ -56,18 +56,18 @@ legend { font-weight: 600; margin-block-end: var(--s-3); padding: 0; }
 
 /* The pump face: dark housing, amber segment readouts. */
 .face {
-  background: var(--canopy-strong); color: var(--canopy-soft); border-radius: var(--radius-panel);
-  padding: var(--s-4) var(--s-5) var(--s-3); border-block-end: 6px solid var(--amber);
+  background: var(--lane); border: 1px solid var(--kerb); box-shadow: var(--shadow-card); color: var(--asphalt-muted); border-radius: var(--radius-panel);
+  padding: var(--s-4) var(--s-5) var(--s-3);
 }
 .row {
   display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3);
   padding-block: var(--s-2);
-  & + & { border-block-start: 1px solid rgb(255 255 255 / 0.08); }
+  & + & { border-block-start: 1px solid var(--kerb); }
 }
 .lbl { font-size: var(--step--1); small { opacity: 0.85; } }
 .lcd {
-  font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--amber);
-  font-size: clamp(2.2rem, 3.4vw, 3rem); text-shadow: 0 0 14px rgb(242 169 0 / 0.35);
+  font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--canopy);
+  font-size: clamp(2.2rem, 3.4vw, 3rem);
 }
 .row--small .lcd { font-size: var(--step-3); }
 .vat-line { font-size: var(--step--1); text-align: end; padding-block-start: var(--s-1); }
@@ -79,7 +79,7 @@ legend { font-weight: 600; margin-block-end: var(--s-3); padding: 0; }
   background: var(--lane); border: 2px solid var(--kerb); border-radius: var(--radius-control);
   input { accent-color: var(--canopy); inline-size: 1.1rem; block-size: 1.1rem; }
   &.on { border-color: var(--canopy); }
-  &:focus-within { outline: 3px solid var(--amber); outline-offset: 1px; }
+  &:focus-within { outline: 2px solid var(--canopy); outline-offset: 2px; }
 }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
 .check { display: flex; align-items: center; gap: var(--s-2); min-block-size: 2.75rem; cursor: pointer; input { inline-size: 1.1rem; block-size: 1.1rem; accent-color: var(--canopy); } }

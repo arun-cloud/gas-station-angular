@@ -18,18 +18,18 @@ textarea.input { resize: vertical; min-block-size: 5rem; }
 /* The day board: takings as the one amber figure, and a stamped seal for the day's state. */
 .board {
   display: flex; flex-wrap: wrap; margin-block-end: var(--s-5);
-  background: var(--canopy-strong); border-radius: var(--radius-panel); border-block-end: 4px solid var(--amber); overflow: hidden;
+  background: var(--lane); border: 1px solid var(--kerb); box-shadow: var(--shadow-card); border-radius: var(--radius-panel); overflow: hidden;
 }
-.cell { display: grid; align-content: start; gap: var(--s-1); padding: var(--s-5); & + & { border-inline-start: 1px solid rgb(255 255 255 / 0.08); } }
+.cell { display: grid; align-content: start; gap: var(--s-1); padding: var(--s-5); & + & { border-inline-start: 1px solid var(--kerb); } }
 .cell--status { margin-inline-start: auto; align-content: center; justify-items: start; }
-.lbl { color: var(--canopy-soft); font-size: var(--step--1); }
-.val { font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--amber); font-size: clamp(2.6rem, 5vw, 3.6rem); text-shadow: 0 0 14px rgb(242 169 0 / 0.3); }
-.val--small { color: var(--lane); font-size: var(--step-3); text-shadow: none; }
+.lbl { color: var(--asphalt-muted); font-size: var(--step--1); }
+.val { font-family: var(--font-sign); font-weight: 600; line-height: 1; color: var(--canopy); font-size: clamp(2.6rem, 5vw, 3.6rem); }
+.val--small { color: var(--asphalt); font-size: var(--step-3); }
 .seal {
   font-family: var(--font-sign); font-size: var(--step-2); font-weight: 600; letter-spacing: 0.02em;
-  padding: var(--s-1) var(--s-3); border: 2px dashed var(--canopy-soft); color: var(--lane); border-radius: 4px;
+  padding: var(--s-1) var(--s-3); border: 2px dashed var(--kerb-strong); color: var(--asphalt); border-radius: 4px;
 }
-.seal--closed { border-style: solid; border-color: var(--amber); color: var(--amber); transform: rotate(-2deg); }
+.seal--closed { border-style: solid; border-color: var(--canopy); color: var(--canopy); transform: rotate(-2deg); }
 
 .blockers { list-style: none; padding: 0; margin: 0 0 var(--s-5); display: grid; gap: var(--s-2);
   li { padding: var(--s-3) var(--s-4); background: var(--caution-soft); color: var(--amber-ink); border-inline-start: 6px solid var(--amber); border-radius: var(--radius-control); } }

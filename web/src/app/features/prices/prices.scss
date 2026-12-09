@@ -11,28 +11,28 @@ legend { font-weight: 500; font-size: var(--step--1); margin-block-end: var(--s-
 /* The price totem. */
 .totem {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
-  background: var(--canopy-strong); border-radius: var(--radius-panel); overflow: hidden;
-  border-block-end: 6px solid var(--amber);
+  background: var(--lane); border: 1px solid var(--kerb); box-shadow: var(--shadow-card); border-radius: var(--radius-panel); overflow: hidden;
+ 
 }
 .grade {
   display: grid; align-content: start; gap: var(--s-1);
   padding: var(--s-5);
   border-block-start: 8px solid var(--fuel);
-  & + & { border-inline-start: 1px solid rgb(255 255 255 / 0.08); }
+  & + & { border-inline-start: 1px solid var(--kerb); }
 }
-.grade-name { color: var(--lane); font-weight: 600; }
+.grade-name { color: var(--asphalt); font-weight: 600; }
 .price {
-  font-size: clamp(2.6rem, 5vw, 3.6rem); font-weight: 600; line-height: 1; color: var(--amber);
-  text-shadow: 0 0 14px rgb(242 169 0 / 0.35); justify-self: start;
-  &.none { font-size: var(--step-1); color: var(--canopy-soft); text-shadow: none; font-weight: 400; }
+  font-size: clamp(2.6rem, 5vw, 3.6rem); font-weight: 600; line-height: 1; color: var(--canopy);
+  justify-self: start;
+  &.none { font-size: var(--step-1); color: var(--asphalt-muted); font-weight: 400; }
 }
-.unit, .next { color: var(--canopy-soft); font-size: var(--step--1); }
-.next { color: var(--amber); }
+.unit, .next { color: var(--asphalt-muted); font-size: var(--step--1); }
+.next { color: var(--canopy); }
 .change {
   justify-self: start; margin-block-start: var(--s-3); min-height: 2.25rem; padding: 0 var(--s-3);
-  font: inherit; font-size: var(--step--1); cursor: pointer; color: var(--lane);
-  background: transparent; border: 1px solid rgb(255 255 255 / 0.35); border-radius: var(--radius-control);
-  &:hover { background: rgb(255 255 255 / 0.08); }
+  font: inherit; font-size: var(--step--1); cursor: pointer; color: var(--asphalt);
+  background: transparent; border: 1px solid var(--kerb-strong); border-radius: var(--radius-control);
+  &:hover { background: var(--canopy-soft); }
 }
 .vat { margin-block: var(--s-2) var(--s-7); font-size: var(--step--1); }
 
