@@ -1,10 +1,16 @@
+using GasStation.Application.Common;
 using GasStation.Application.Stock;
+using Microsoft.EntityFrameworkCore;
 
 namespace GasStation.Infrastructure.Persistence;
 
-/// <summary>Supplier names for deliveries. Suppliers are added in Phase 6; until then no delivery carries one.</summary>
-public sealed class SupplierNames : ISupplierNames
+/// <summary>Supplier names for deliveries, looked up in one query per page.</summary>
+public sealed class SupplierNames(IAppDbContext db) : ISupplierNames
 {
-    public Task<IReadOnlyDictionary<Guid, string>> GetAsync(IEnumerable<Guid> ids, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
+    public async Task<IReadOnlyDictionary<Guid, string>> GetAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
+    {
+        var list = ids.Distinct().ToList();
+        if (list.Count == 0) return new Dictionary<Guid, string>();
+        return await db.Suppliers.AsNoTracking().Where(s => list.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name, ct);
+    }
 }

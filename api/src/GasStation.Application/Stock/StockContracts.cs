@@ -8,7 +8,7 @@ public sealed record RecordDipRequest(Guid TankId, DateTime? MeasuredAt, decimal
 
 public sealed record ReceiveDeliveryRequest(
     Guid TankId, DateTime? DeliveredAt, string DeliveryNoteNumber, decimal NoteLitres, decimal ReceivedLitres,
-    string? TruckPlate, string? DriverName, decimal? UnitCost, string? Note);
+    string? TruckPlate, string? DriverName, decimal? UnitCost, string? Note, Guid? SupplierId = null, Guid? PurchaseOrderId = null);
 
 public sealed record TankDipDto(
     Guid Id, Guid TankId, int TankNumber, FuelProductDto FuelProduct, DateTime MeasuredAt, decimal MeasuredLitres,

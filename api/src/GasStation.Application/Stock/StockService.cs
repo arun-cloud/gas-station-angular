@@ -1,3 +1,4 @@
+using GasStation.Application.Purchasing;
 using GasStation.Application.Common;
 using GasStation.Application.Equipment;
 using GasStation.Application.Sales;
@@ -95,16 +96,42 @@ public sealed class StockService(
         var at = r.DeliveredAt?.ToUniversalTime() ?? now;
         if (at > now.AddMinutes(5)) throw new BusinessRuleException("A delivery cannot be dated in the future.");
 
+        var supplierId = r.SupplierId;
+        var unitCost = r.UnitCost;
+        if (r.PurchaseOrderId is { } poId)
+        {
+            var po = await db.PurchaseOrders.Include(p => p.Lines).FirstOrDefaultAsync(p => p.Id == poId, ct)
+                ?? throw new NotFoundException("Purchase order", poId);
+            if (po.BranchId != tank.BranchId) throw new BusinessRuleException("The purchase order is for another branch.");
+            if (!PurchaseOrderRules.CanReceive(po)) throw new BusinessRuleException("This purchase order is closed or cancelled.");
+            if (supplierId is not null && supplierId != po.SupplierId)
+                throw new BusinessRuleException("The supplier does not match the purchase order.");
+            var line = po.Lines.FirstOrDefault(l => l.FuelProductId == tank.FuelProductId)
+                ?? throw new BusinessRuleException("The purchase order has no line for this tank's fuel.");
+            supplierId = po.SupplierId;
+            unitCost ??= line.UnitCost;
+            line.ReceivedLitres += received;
+            PurchaseOrderRules.Refresh(po);
+        }
+        else if (supplierId is { } sid)
+        {
+            var supplier = await db.Suppliers.AsNoTracking().FirstOrDefaultAsync(s => s.Id == sid, ct)
+                ?? throw new NotFoundException("Supplier", sid);
+            if (!supplier.IsActive) throw new BusinessRuleException("This supplier is inactive.");
+        }
+
         var d = new FuelDelivery
         {
             BranchId = tank.BranchId, TankId = tank.Id, DeliveredAt = at, DeliveryNoteNumber = note,
             NoteLitres = Vat.Litres(r.NoteLitres), ReceivedLitres = received,
-            TruckPlate = Trim(r.TruckPlate), DriverName = Trim(r.DriverName), UnitCost = r.UnitCost, Note = Trim(r.Note), Tank = tank,
+            TruckPlate = Trim(r.TruckPlate), DriverName = Trim(r.DriverName), UnitCost = unitCost, Note = Trim(r.Note), Tank = tank,
+            SupplierId = supplierId, PurchaseOrderId = r.PurchaseOrderId,
         };
         tank.CurrentLevel += received;
         db.FuelDeliveries.Add(d);
         await db.SaveChangesAsync(ct);
-        return Map(d, await users.GetNamesAsync(d.CreatedBy is { } by ? [by] : [], ct), new Dictionary<Guid, string>());
+        var supplierNames = await suppliers.GetAsync(supplierId is { } id ? [id] : [], ct);
+        return Map(d, await users.GetNamesAsync(d.CreatedBy is { } by ? [by] : [], ct), supplierNames);
     }
 
     private async Task<(DateTime? From, DateTime? To)> WindowAsync(StockQuery q, CancellationToken ct)

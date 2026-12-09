@@ -69,6 +69,10 @@ public enum CashMovementKind
     BankDeposit = 3,
     /// <summary>Manager correction, e.g. opening balance (safe ±).</summary>
     Adjustment = 4,
+    /// <summary>Cash paid from the safe to a supplier (safe −).</summary>
+    SupplierPayment = 5,
+    /// <summary>Cash paid from the safe for a branch expense (safe −).</summary>
+    Expense = 6,
 }
 
 /// <summary>One line of the branch safe ledger. Amount is signed: positive into the safe, negative out.</summary>

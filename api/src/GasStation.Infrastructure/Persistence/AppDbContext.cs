@@ -34,6 +34,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<TankDip> TankDips => Set<TankDip>();
     public DbSet<FuelDelivery> FuelDeliveries => Set<FuelDelivery>();
     public DbSet<DayClose> DayCloses => Set<DayClose>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
+    public DbSet<SupplierInvoice> SupplierInvoices => Set<SupplierInvoice>();
+    public DbSet<SupplierPayment> SupplierPayments => Set<SupplierPayment>();
+    public DbSet<Expense> Expenses => Set<Expense>();
 
     public void DiscardChanges() => ChangeTracker.Clear();
 

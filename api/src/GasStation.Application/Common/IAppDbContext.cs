@@ -29,6 +29,12 @@ public interface IAppDbContext
     DbSet<TankDip> TankDips { get; }
     DbSet<FuelDelivery> FuelDeliveries { get; }
     DbSet<DayClose> DayCloses { get; }
+    DbSet<Supplier> Suppliers { get; }
+    DbSet<PurchaseOrder> PurchaseOrders { get; }
+    DbSet<PurchaseOrderLine> PurchaseOrderLines { get; }
+    DbSet<SupplierInvoice> SupplierInvoices { get; }
+    DbSet<SupplierPayment> SupplierPayments { get; }
+    DbSet<Expense> Expenses { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
