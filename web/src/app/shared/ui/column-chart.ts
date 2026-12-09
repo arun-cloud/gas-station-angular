@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { niceTicks } from '../../features/insights/report-math';
+import { TranslatePipe } from '../../core/i18n/i18n.service';
 
 export interface ColumnPoint {
   key: string;
@@ -17,20 +18,21 @@ export interface ColumnPoint {
  */
 @Component({
   selector: 'app-column-chart',
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <figure class="chart" dir="ltr">
-      <figcaption class="visually-hidden">{{ caption() }}</figcaption>
+      <figcaption class="visually-hidden">{{ caption() }}. {{ 'chart.keys' | t }}</figcaption>
       <div class="plot" [style.--cols]="points().length">
         <div class="grid" aria-hidden="true">
           @for (t of ticks(); track t) {
             <div class="tick" [style.inset-block-end.%]="(t / top()) * 100"><span>{{ tickLabel(t) }}</span></div>
           }
         </div>
-        <ul class="cols">
-          @for (p of points(); track p.key) {
-            <li tabindex="0" [class.hi]="p.key === highlight()" [class.on]="active() === p.key" [attr.aria-label]="p.detail"
-                (mouseenter)="active.set(p.key)" (mouseleave)="active.set(null)" (focus)="active.set(p.key)" (blur)="active.set(null)">
+        <ul class="cols" [attr.aria-label]="caption()" (keydown)="onKey($event)">
+          @for (p of points(); track p.key; let i = $index) {
+            <li [attr.tabindex]="i === focusIndex() ? 0 : -1" [class.hi]="p.key === highlight()" [class.on]="active() === p.key" [attr.aria-label]="p.detail"
+                (mouseenter)="active.set(p.key)" (mouseleave)="active.set(null)" (focus)="onFocus(i, p.key)" (blur)="active.set(null)">
               <span class="bar" [style.block-size.%]="top() ? (p.value / top()) * 100 : 0"></span>
               @if (active() === p.key) { <span class="tip" role="tooltip">{{ p.detail }}</span> }
             </li>
@@ -78,4 +80,28 @@ export class ColumnChart {
   protected readonly ticks = computed(() => niceTicks(Math.max(0, ...this.points().map((p) => p.value))));
   protected readonly top = computed(() => this.ticks()[this.ticks().length - 1] || 1);
   protected tickLabel(v: number): string { return this.tickFormat()(v); }
+
+  /** One tab stop for the whole chart (the highlighted column, else the last); arrow keys move between columns. */
+  private readonly focused = signal<number | null>(null);
+  protected readonly focusIndex = computed(() => {
+    const f = this.focused();
+    if (f !== null && f < this.points().length) return f;
+    const hi = this.points().findIndex((p) => p.key === this.highlight());
+    return hi >= 0 ? hi : this.points().length - 1;
+  });
+  protected onFocus(i: number, key: string): void {
+    this.focused.set(i);
+    this.active.set(key);
+  }
+  protected onKey(e: KeyboardEvent): void {
+    const n = this.points().length;
+    const cur = this.focusIndex();
+    // The plot is always left to right, so the arrows are too, in both languages.
+    const next = e.key === 'ArrowRight' ? cur + 1 : e.key === 'ArrowLeft' ? cur - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;
+    if (next === null || next < 0 || next >= n) return;
+    e.preventDefault();
+    const items = (e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('li');
+    this.focused.set(next);
+    items[next]?.focus();
+  }
 }

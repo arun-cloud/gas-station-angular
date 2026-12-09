@@ -871,6 +871,7 @@ export const en = {
   'zatca.phase2Title': 'Phase 2: linking with ZATCA\'s Fatoora platform',
   'zatca.phase2Off': 'The app already does phase 1: tax invoices with the QR code, unbroken numbering per branch and a hash chain that shows tampering. Phase 2 sends every invoice to ZATCA (clearance for business invoices, reporting within 24 hours for simplified ones). It needs your own onboarding in the Fatoora portal: an OTP per device and a certificate (CSID) for each branch. Once onboarding is done, the connection is switched on in the server settings.',
   'zatca.phase2On': 'The server settings mark this company as onboarded for phase 2. Sending invoices to Fatoora is not built into this version yet, so keep reporting them through your ZATCA-approved solution. This page keeps checking the invoices kept here.',
+  'chart.keys': 'Use the left and right arrow keys to move between columns.',
 } as const;
 
 export type TranslationKey = keyof typeof en;

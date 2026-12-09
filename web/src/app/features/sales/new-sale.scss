@@ -22,7 +22,7 @@ legend { font-weight: 600; margin-block-end: var(--s-3); padding: 0; }
 .pump-state { font-size: var(--step--1); }
 
 /* Grades: the nozzle handles, coloured like the hose labels. */
-.grades { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--s-3); }
+.grades { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: var(--s-3); }
 .grade {
   display: grid; gap: 2px; justify-items: start; text-align: start; padding: var(--s-3) var(--s-4);
   font: inherit; color: var(--asphalt); cursor: pointer;

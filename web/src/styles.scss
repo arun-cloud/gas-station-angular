@@ -13,6 +13,7 @@
   --concrete: #e7e9e4;      /* page background */
   --lane: #ffffff;          /* surfaces */
   --kerb: #c9cec8;          /* borders */
+  --kerb-strong: #7d847e;   /* edges of form fields: 3:1 on white and on concrete */
   --amber: #f2a900;         /* price-board readouts and focus. Never body text on light. */
   --amber-ink: #7a5500;     /* amber for text on light backgrounds */
   --go: #23633e;
@@ -72,6 +73,8 @@ a { color: var(--canopy); text-underline-offset: 0.18em; }
 :focus-visible {
   outline: 3px solid var(--amber);
   outline-offset: 2px;
+  /* Amber alone is 2:1 on light surfaces; the dark inner ring keeps the indicator above 3:1 everywhere. */
+  box-shadow: 0 0 0 2px var(--asphalt);
 }
 
 /* Numbers that people compare: litres, SAR, meter readings */
@@ -111,17 +114,17 @@ a { color: var(--canopy); text-underline-offset: 0.18em; }
 .input, select.input, textarea.input {
   width: 100%; min-height: 2.75rem; padding: var(--s-2) var(--s-3);
   font: inherit; color: inherit; background: var(--lane);
-  border: 1px solid var(--kerb); border-radius: var(--radius-control);
+  border: 1px solid var(--kerb-strong); border-radius: var(--radius-control);
 }
 .input:hover { border-color: var(--asphalt-muted); }
 .input[aria-invalid='true'] { border-color: var(--halt); }
 
 .check { display: inline-flex; align-items: center; gap: var(--s-2); }
-.check input { width: 1.1rem; height: 1.1rem; accent-color: var(--canopy); }
+.check input { width: 1.25rem; height: 1.25rem; accent-color: var(--canopy); }
 
 .form-grid {
   display: grid; gap: var(--s-4);
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
   max-width: 52rem;
 }
 .form-actions { display: flex; gap: var(--s-3); margin-top: var(--s-5); }

@@ -40,7 +40,7 @@ textarea.input { resize: vertical; min-block-size: 5rem; }
 /* Close-out checks: four questions, each answered with a stamped mark and the figures behind it. */
 .checks { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
 .check {
-  display: grid; grid-template-columns: auto minmax(10rem, 1fr) 2fr; align-items: center; gap: var(--s-4);
+  display: grid; grid-template-columns: auto minmax(min(10rem, 100%), 1fr) 2fr; align-items: center; gap: var(--s-4);
   padding: var(--s-3) var(--s-4); background: var(--lane); border: 1px solid var(--kerb); border-inline-start-width: 6px; border-radius: var(--radius-control);
 }
 .check--ok { border-inline-start-color: var(--go); .mark { background: var(--go); } .state { color: var(--go); } }
@@ -52,7 +52,7 @@ textarea.input { resize: vertical; min-block-size: 5rem; }
   div { display: grid; gap: 2px; } dt { font-size: var(--step--1); color: var(--asphalt-muted); } dd { margin: 0; font-weight: 600; } }
 @media (max-width: 40rem) { .check { grid-template-columns: auto 1fr; .figs { grid-column: 1 / -1; } } }
 
-.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--s-5); }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--s-5); }
 .facts { margin: 0; display: grid;
   div { display: flex; justify-content: space-between; padding-block: var(--s-2); border-block-end: 1px solid var(--kerb); }
   dd { margin: 0; font-weight: 600; } }

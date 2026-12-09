@@ -8,13 +8,13 @@ small { font-size: var(--step--1); }
 fieldset { border: 0; padding: 0; margin: 0; }
 legend { font-weight: 500; font-size: var(--step--1); margin-block-end: var(--s-2); }
 .radios { display: flex; flex-wrap: wrap; gap: var(--s-5); }
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--s-3); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: var(--s-3); }
 .big-in { font-family: var(--font-sign); font-size: var(--step-3); font-weight: 600; }
 .code { font-family: var(--font-sign); font-weight: 600; letter-spacing: 0.02em; }
 .actions { white-space: nowrap; .btn + .btn { margin-inline-start: var(--s-2); } }
 .closed-note { margin-block-end: var(--s-4); }
 .sec-h { font-size: var(--step-1); margin-block: var(--s-6) var(--s-3); }
-.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--s-5); }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: var(--s-5); }
 .swatch { display: inline-block; inline-size: 0.7rem; block-size: 0.7rem; border-radius: 2px; vertical-align: middle; margin-inline-end: var(--s-2); }
 tr.voided td { color: var(--asphalt-muted); text-decoration: line-through; .status, small, .btn { text-decoration: none; } }
 

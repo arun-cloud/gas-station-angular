@@ -10,7 +10,7 @@ legend { font-weight: 500; font-size: var(--step--1); margin-block-end: var(--s-
 
 /* The price totem. */
 .totem {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
   background: var(--canopy-strong); border-radius: var(--radius-panel); overflow: hidden;
   border-block-end: 6px solid var(--amber);
 }

@@ -97,3 +97,8 @@ main { padding: var(--s-6); outline: none; max-width: 80rem; width: 100%; }
   main { padding: var(--s-4); }
   .branch select { min-width: 0; }
 }
+/* Narrow screens and 400% zoom: the branch picker gets its own row under the bar's buttons. */
+@media (max-width: 30rem) {
+  .bar { flex-wrap: wrap; row-gap: var(--s-2); }
+  .branch { order: 3; flex: 1 1 100%; select { flex: 1; } }
+}

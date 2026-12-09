@@ -8,7 +8,7 @@
 .sheet-sub { font-weight: 600; }
 
 /* Tanks as upright sight gauges: fuel colour fills from the bottom, the reorder line is marked. */
-.tanks { list-style: none; margin: 0 0 var(--s-6); padding: 0; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.tanks { list-style: none; margin: 0 0 var(--s-6); padding: 0; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
 .tank {
   display: grid; grid-template-columns: 3.25rem 1fr; gap: var(--s-4); padding: var(--s-4);
   background: var(--lane); border: 1px solid var(--kerb); border-radius: var(--radius-panel);
