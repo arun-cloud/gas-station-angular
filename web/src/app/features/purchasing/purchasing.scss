@@ -21,7 +21,7 @@ tr.voided td { color: var(--asphalt-muted); text-decoration: line-through; .stat
 .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-block-end: var(--s-4);
   select, input { inline-size: auto; min-inline-size: 12rem; } .search input { min-inline-size: 18rem; } }
 .tabs {
-  display: inline-flex; border: 1px solid var(--kerb); border-radius: var(--radius-control); overflow: hidden; margin-block-end: var(--s-4);
+  display: inline-flex; flex-wrap: wrap; max-inline-size: 100%; border: 1px solid var(--kerb); border-radius: var(--radius-control); overflow: hidden; margin-block-end: var(--s-4);
   button { min-block-size: 2.75rem; padding: 0 var(--s-4); font: inherit; border: 0; background: var(--lane); color: var(--asphalt); cursor: pointer;
     & + button { border-inline-start: 1px solid var(--kerb); } &.on { background: var(--canopy); color: var(--lane); } }
 }

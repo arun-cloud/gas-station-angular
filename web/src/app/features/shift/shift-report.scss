@@ -20,4 +20,4 @@ table.data th[scope='row'] { font-weight: 500; white-space: nowrap; }
   .short dd { color: var(--halt); }
   .over dd { color: var(--amber-ink); }
 }
-@media (max-width: 70rem) { .sheet-cols { grid-template-columns: 1fr; } }
+@media (max-width: 70rem) { .sheet-cols { grid-template-columns: minmax(0, 1fr); } }

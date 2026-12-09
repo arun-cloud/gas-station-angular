@@ -14,7 +14,7 @@
   & + & { border-inline-start: 1px solid var(--kerb); }
 }
 .take--main .fig { color: var(--canopy); font-size: clamp(2.2rem, 4vw, 3rem); }
-.lbl { font-size: var(--step--1); small { opacity: 0.85; } }
+.lbl { font-size: var(--step--1); }
 .fig { font-family: var(--font-sign); font-weight: 600; font-size: var(--step-3); line-height: 1; color: var(--asphalt); }
 .sub { font-size: var(--step--1); color: var(--halt); }
 .split-list {

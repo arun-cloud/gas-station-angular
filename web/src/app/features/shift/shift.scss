@@ -45,7 +45,7 @@ h2 { font-size: var(--step-1); }
 .form-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 
 @media (max-width: 72rem) {
-  .cols { grid-template-columns: 1fr; }
+  .cols { grid-template-columns: minmax(0, 1fr); }
   .drawer { position: static; }
 }
 .meters { th, td { padding-inline: var(--s-3); } }

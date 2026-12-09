@@ -37,7 +37,7 @@ const SECTIONS: readonly Section[] = [
     </div>
   `,
   styles: `
-    .split { display: grid; grid-template-columns: 14rem 1fr; gap: var(--s-6); align-items: start; }
+    .split { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--s-6); align-items: start; }
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
     a { display: grid; gap: 2px; padding: var(--s-3) var(--s-4); text-decoration: none; color: var(--asphalt); border-inline-start: 4px solid transparent; border-radius: var(--radius-control); }
     a:hover { background: var(--lane); }
@@ -45,7 +45,7 @@ const SECTIONS: readonly Section[] = [
     .l { font-weight: 600; }
     .h { font-size: var(--step--1); color: var(--asphalt-muted); }
     .pane { min-width: 0; }
-    @media (max-width: 60rem) { .split { grid-template-columns: 1fr; } }
+    @media (max-width: 60rem) { .split { grid-template-columns: minmax(0, 1fr); } }
   `,
 })
 export class SettingsLayout {
