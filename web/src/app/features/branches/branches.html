@@ -63,6 +63,24 @@
       <label for="b-address">{{ 'branches.address' | t }}</label>
       <input id="b-address" class="input" formControlName="address" />
     </div>
+    <fieldset class="nat-address">
+      <legend>{{ 'branches.nationalAddress' | t }}</legend>
+      <p class="hint">{{ 'branches.nationalAddressHint' | t }}</p>
+      <div class="field">
+        <label for="b-building">{{ 'address.buildingNumber' | t }}</label>
+        <input id="b-building" class="input num" formControlName="buildingNumber" dir="ltr" inputmode="numeric" maxlength="4" />
+        <app-field-error [control]="form.controls.buildingNumber" [server]="serverErrors()['buildingNumber']" />
+      </div>
+      <div class="field">
+        <label for="b-district">{{ 'address.district' | t }}</label>
+        <input id="b-district" class="input" formControlName="district" />
+      </div>
+      <div class="field">
+        <label for="b-postal">{{ 'address.postalCode' | t }}</label>
+        <input id="b-postal" class="input num" formControlName="postalCode" dir="ltr" inputmode="numeric" maxlength="5" />
+        <app-field-error [control]="form.controls.postalCode" [server]="serverErrors()['postalCode']" />
+      </div>
+    </fieldset>
     <div class="field">
       <label for="b-phone">{{ 'branches.phone' | t }}</label>
       <input id="b-phone" class="input" type="tel" formControlName="phone" dir="ltr" />

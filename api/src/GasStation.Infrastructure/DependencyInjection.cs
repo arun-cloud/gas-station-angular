@@ -54,6 +54,13 @@ public static class DependencyInjection
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddScoped<GasStation.Application.Stock.ISupplierNames, SupplierNames>();
         services.AddScoped<DbSeeder>();
+
+        // ZATCA phase 2: crypto and key protection are stateless; the Fatoora client is a typed HttpClient.
+        services.AddSingleton<GasStation.Application.Zatca.Phase2.IZatcaCrypto, Zatca.ZatcaCrypto>();
+        services.AddSingleton<GasStation.Application.Zatca.Phase2.ISecretProtector, Zatca.SecretProtector>();
+        services.AddHttpClient<GasStation.Application.Zatca.Phase2.IZatcaGateway, Zatca.ZatcaGateway>((sp, http) =>
+            http.Timeout = TimeSpan.FromSeconds(Math.Clamp(
+                sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<GasStation.Application.Zatca.ZatcaOptions>>().Value.HttpTimeoutSeconds, 5, 120)));
         return services;
     }
 }

@@ -100,10 +100,96 @@
           </section>
         </div>
 
-        <section class="panel phase2">
-          <h2 class="panel-title">{{ 'zatca.phase2Title' | t }}</h2>
-          <p>{{ (r.phase2Enabled ? 'zatca.phase2On' : 'zatca.phase2Off') | t }}</p>
-        </section>
+        @if (r.phase2; as p2) {
+          <section class="phase2-live" [attr.aria-label]="'zatca.phase2Title' | t">
+            <div class="panel-h">
+              <h2>{{ 'zatca.phase2Title' | t }}</h2>
+              @if (auth.isAdmin()) { <a class="btn btn--quiet btn--small" routerLink="/zatca/setup">{{ 'zatca.manageUnits' | t }}</a> }
+            </div>
+            <div class="board p2-board">
+              <div class="cell">
+                <span class="lbl">{{ 'zatca.unit' | t }}</span>
+                <span class="val val--small" [class.val--alarm]="p2.deviceStatus !== 'Active'">{{ unitKey(p2.deviceStatus) | t }}</span>
+                @if (p2.certificateExpiresAt) { <span class="lbl">{{ 'zatca.certUntil' | t: { d: (p2.certificateExpiresAt | d) } }}</span> }
+              </div>
+              <div class="cell">
+                <span class="lbl">{{ 'zatca.accepted' | t }}</span>
+                <span class="val val--small num" dir="ltr">{{ p2.reported + p2.cleared }}</span>
+                <span class="lbl">{{ 'zatca.acceptedSplit' | t: { r: p2.reported, c: p2.cleared } }}</span>
+              </div>
+              <div class="cell">
+                <span class="lbl">{{ 'zatca.doc.Pending' | t }}</span>
+                <span class="val val--small num" dir="ltr">{{ p2.pending }}</span>
+              </div>
+              <div class="cell">
+                <span class="lbl">{{ 'zatca.doc.Rejected' | t }}</span>
+                <span class="val val--small num" dir="ltr" [class.val--alarm]="p2.rejected > 0">{{ p2.rejected }}</span>
+                @if (p2.warnings) { <span class="lbl">{{ 'zatca.withWarnings' | t: { n: p2.warnings } }}</span> }
+              </div>
+            </div>
+
+            <div class="tabs" role="group" [attr.aria-label]="'zatca.docs.filter' | t">
+              @for (f of docFilters; track f) {
+                <button type="button" [class.on]="docFilter() === f" [attr.aria-pressed]="docFilter() === f" (click)="setDocFilter(f)">{{ docFilterKey(f) | t }}</button>
+              }
+            </div>
+            <app-state-view [status]="docs.status()" [error]="docs.error()" [empty]="docsEmpty()" [emptyText]="'zatca.docs.empty' | t" (retry)="docs.reload()">
+              <div class="table-wrap">
+                <table class="data docs">
+                  <caption class="visually-hidden">{{ 'zatca.docs.caption' | t }}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'zatca.docs.number' | t }}</th>
+                      <th scope="col">{{ 'zatca.docs.type' | t }}</th>
+                      <th scope="col" class="end">{{ 'zatca.docs.icv' | t }}</th>
+                      <th scope="col">{{ 'zatca.docs.status' | t }}</th>
+                      <th scope="col">{{ 'zatca.docs.when' | t }}</th>
+                      <th scope="col"><span class="visually-hidden">{{ 'common.actions' | t }}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (d of docs.value()?.items; track d.id) {
+                      <tr>
+                        <td><a class="num" dir="ltr" [routerLink]="['/sales', d.saleInvoiceId]">{{ d.number }}</a></td>
+                        <td>{{ docTypeKey(d) | t }}</td>
+                        <td class="end num" dir="ltr">{{ d.icv }}</td>
+                        <td>
+                          <span [class]="docStatusClass(d.status)">{{ docStatusKey(d.status) | t }}</span>
+                          @if (d.messages.length) { <p class="doc-msg" dir="ltr">{{ messages(d) }}</p> }
+                          @if (d.status === 'Pending' && d.attempts) {
+                            <p class="hint">{{ 'zatca.docs.attempts' | t: { n: d.attempts, http: d.lastHttpStatus ?? 0 } }}</p>
+                          }
+                        </td>
+                        <td class="nowrap">{{ (d.completedAt ?? d.createdAt) | dt }}</td>
+                        <td class="end acts">
+                          @if (d.status === 'Pending') {
+                            <button type="button" class="btn btn--quiet btn--small" [disabled]="sending() !== null" (click)="retry(d)">
+                              {{ (sending() === d.id ? 'zatca.docs.sending' : 'zatca.docs.sendNow') | t }}<span class="visually-hidden">: {{ d.number }}</span>
+                            </button>
+                          }
+                          <button type="button" class="btn btn--quiet btn--small" (click)="download(d)">XML<span class="visually-hidden">: {{ d.number }}</span></button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              @if ((docs.value()?.totalPages ?? 1) > 1) {
+                <nav class="pager" [attr.aria-label]="'common.pagination' | t">
+                  <button type="button" class="btn btn--quiet btn--small" [disabled]="docPage() <= 1" (click)="docPage.set(docPage() - 1)">{{ 'common.previous' | t }}</button>
+                  <span>{{ 'common.pageOf' | t: { page: docPage(), total: docs.value()!.totalPages } }}</span>
+                  <button type="button" class="btn btn--quiet btn--small" [disabled]="docPage() >= docs.value()!.totalPages" (click)="docPage.set(docPage() + 1)">{{ 'common.next' | t }}</button>
+                </nav>
+              }
+            </app-state-view>
+          </section>
+        } @else {
+          <section class="panel phase2">
+            <h2 class="panel-title">{{ 'zatca.phase2Title' | t }}</h2>
+            <p>{{ 'zatca.phase2Off' | t }}</p>
+            @if (auth.isAdmin()) { <a class="btn btn--quiet btn--small" routerLink="/zatca/setup">{{ 'zatca.manageUnits' | t }}</a> }
+          </section>
+        }
       }
     </app-state-view>
   }

@@ -59,10 +59,12 @@ The API checks every active branch every `NOTIFICATIONS_SCAN_MINUTES` (default 5
 `docker compose logs api | grep NotificationScanner`.
 
 ## ZATCA phase 2
-Phase 1 (QR code, invoice content, numbering) is built in. Phase 2 (Fatoora clearance and reporting) needs the
-taxpayer's own onboarding in the Fatoora portal: an OTP per device and a CSID certificate per branch, which this
-build does not do yet. See `docs/DECISIONS.md` row 63. Meanwhile, the invoice hash chain (row 62) keeps invoices
-tamper-evident and the E-invoicing page and alerts report any break.
+Setup, onboarding, renewal and troubleshooting are in `docs/ZATCA-PHASE-2.md`. In short:
+- `ZATCA_KEY_ENCRYPTION_KEY` encrypts the branch keys and certificates stored in the database. Back it up with the
+  database backups but **separately** from them; without it the stored keys cannot be read.
+- The API must reach `https://gw-fatoora.zatca.gov.sa` (outbound HTTPS). If documents stay *Waiting*, check
+  `docker compose logs api | grep -i zatca`.
+- Certificates expire; the E-invoicing page warns 30 days ahead and an admin renews them on `/zatca/setup`.
 
 ## Security checklist
 - `.env` is not in git and is readable only by the deploy user (`chmod 600 .env`).

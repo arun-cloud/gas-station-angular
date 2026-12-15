@@ -22,6 +22,11 @@ public sealed class SaleInvoiceConfiguration : IEntityTypeConfiguration<SaleInvo
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.CustomerName).HasMaxLength(200);
         b.Property(x => x.CustomerVatNumber).HasMaxLength(15);
+        b.Property(x => x.CustomerStreet).HasMaxLength(200);
+        b.Property(x => x.CustomerBuildingNumber).HasMaxLength(4);
+        b.Property(x => x.CustomerDistrict).HasMaxLength(100);
+        b.Property(x => x.CustomerCity).HasMaxLength(100);
+        b.Property(x => x.CustomerPostalCode).HasMaxLength(5);
         b.Property(x => x.VoidReason).HasMaxLength(300);
         b.Property(x => x.VatRate).HasPrecision(5, 2);
         b.Property(x => x.NetTotal).HasPrecision(18, 2);

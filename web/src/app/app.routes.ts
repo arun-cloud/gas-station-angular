@@ -59,6 +59,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/insights/reports').then((m) => m.ReportsPage),
       },
       {
+        path: 'zatca/setup',
+        canActivate: [roleGuard('Admin')],
+        loadComponent: () => import('./features/zatca/zatca-setup').then((m) => m.ZatcaSetupPage),
+      },
+      {
         path: 'zatca',
         canActivate: [roleGuard('Admin', 'Manager')],
         loadComponent: () => import('./features/zatca/zatca').then((m) => m.ZatcaPage),

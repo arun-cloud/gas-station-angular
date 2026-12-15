@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { toProblem } from '../../core/api/api.service';
-import { Sale } from '../../core/api/models';
+import { Sale, ZatcaDocumentStatus } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { FORMAT_PIPES } from '../../core/format/format';
 import { TranslationKey } from '../../core/i18n/en';
@@ -18,6 +18,7 @@ import { StateView } from '../../shared/ui/state-view';
 import { ToastService } from '../../shared/ui/toast';
 import { Bilingual } from './bilingual';
 import { SalesApi } from './sales-api';
+import { zatcaDocStatusClass, zatcaDocStatusKey } from '../zatca/zatca-text';
 
 /** One sale as a printable, bilingual tax invoice (simplified for walk-in customers, standard for businesses). */
 @Component({
@@ -44,6 +45,14 @@ export class Invoice {
 
   protected readonly title = computed<TranslationKey>(() =>
     this.sale.value()?.kind === 'Standard' ? 'receipt.taxInvoice' : 'receipt.simplified');
+
+  /** Phase 2 QR when the sale was signed (ZATCA's own once a tax invoice is cleared), else the phase 1 QR. */
+  protected printedQr(s: Sale): string | null {
+    if (!s.eInvoice) return s.qrCode;
+    return s.eInvoice.qrCode;
+  }
+  protected eStatusKey(st: ZatcaDocumentStatus): TranslationKey { return zatcaDocStatusKey(st); }
+  protected eStatusClass(st: ZatcaDocumentStatus): string { return zatcaDocStatusClass(st); }
 
   protected methodLabel(code: string): string {
     const m = this.methods.value()?.find((x) => x.code === code);

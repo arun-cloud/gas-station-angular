@@ -13,7 +13,8 @@ namespace GasStation.Application.Sales;
 /// </summary>
 public sealed class SalesService(
     IAppDbContext db, IBranchAccessService access, ICurrentUser user, IFuelPriceService prices,
-    IUserDirectory users, IShiftService shifts, TimeProvider clock) : ISalesService
+    IUserDirectory users, IShiftService shifts, TimeProvider clock,
+    Zatca.Phase2.IZatcaInvoiceIssuer zatca, Zatca.Phase2.IZatcaSubmissionSignal zatcaSignal) : ISalesService
 {
     private const string PaymentCategory = "PAYMENT_METHOD";
     private const int MaxNumberAttempts = 5;
@@ -53,6 +54,13 @@ public sealed class SalesService(
             throw new BusinessRuleException($"Payments add up to {paid:0.00} but the sale total is {total:0.00}.");
 
         var b2b = !string.IsNullOrWhiteSpace(r.CustomerVatNumber);
+        var buyer = r.CustomerAddress;
+        // Phase 2 clearance needs the buyer's national address on a tax invoice (BR-KSA-63).
+        if (b2b && await zatca.IsActiveAsync(r.BranchId, ct) &&
+            (buyer is null || string.IsNullOrWhiteSpace(buyer.Street) || string.IsNullOrWhiteSpace(buyer.District)
+             || string.IsNullOrWhiteSpace(buyer.City) || !Zatca.Phase2.ZatcaModelFactory.IsDigits(buyer.BuildingNumber, 4)
+             || !Zatca.Phase2.ZatcaModelFactory.IsDigits(buyer.PostalCode, 5)))
+            throw new BusinessRuleException("A tax invoice needs the customer's address: street, building number, district, city and postal code.");
 
         for (var attempt = 1; ; attempt++)
         {
@@ -79,6 +87,11 @@ public sealed class SalesService(
                 ShiftId = shiftId,
                 CustomerName = string.IsNullOrWhiteSpace(r.CustomerName) ? null : r.CustomerName.Trim(),
                 CustomerVatNumber = b2b ? r.CustomerVatNumber!.Trim() : null,
+                CustomerStreet = b2b ? Clean(buyer?.Street) : null,
+                CustomerBuildingNumber = b2b ? Clean(buyer?.BuildingNumber) : null,
+                CustomerDistrict = b2b ? Clean(buyer?.District) : null,
+                CustomerCity = b2b ? Clean(buyer?.City) : null,
+                CustomerPostalCode = b2b ? Clean(buyer?.PostalCode) : null,
                 VatRate = settings.VatRate,
                 PricesIncludeVat = settings.PricesIncludeVat,
                 NetTotal = net,
@@ -96,10 +109,13 @@ public sealed class SalesService(
             seq.LastHash = invoice.InvoiceHash;
             db.SaleInvoices.Add(invoice);
             await AdjustTanksAsync(invoice.Lines, -1, ct);
+            // Phase 2: the signed e-invoice takes the unit's next counter in this same save.
+            var eInvoice = await zatca.IssueAsync(invoice, ZatcaDocumentType.Invoice, ct);
 
             try
             {
                 await db.SaveChangesAsync(ct);
+                if (eInvoice is not null) zatcaSignal.Notify();
                 return await GetAsync(invoice.Id, ct);
             }
             catch (DbUpdateException) when (attempt < MaxNumberAttempts)
@@ -127,6 +143,14 @@ public sealed class SalesService(
         var seller = new SellerDto(company.Name, company.NameAr, company.VatNumber,
             inv.Branch.Address ?? company.Address, inv.Branch.Name, inv.Branch.NameAr);
         var qr = ZatcaQr.Build(company.NameAr ?? company.Name, company.VatNumber, inv.IssuedAt, inv.GrandTotal, inv.VatTotal);
+        var docs = await db.ZatcaDocuments.AsNoTracking().Where(d => d.SaleInvoiceId == inv.Id)
+            .Select(d => new { d.Id, d.Type, d.Status, d.Icv, d.Uuid, d.QrCode }).ToListAsync(ct);
+        var invoiceDoc = docs.FirstOrDefault(d => d.Type == ZatcaDocumentType.Invoice);
+        var creditDoc = docs.FirstOrDefault(d => d.Type == ZatcaDocumentType.CreditNote);
+        var eInvoice = invoiceDoc is null ? null : new SaleEInvoiceDto(invoiceDoc.Id, invoiceDoc.Status, invoiceDoc.Icv, invoiceDoc.Uuid,
+            invoiceDoc.QrCode, creditDoc?.Id, creditDoc?.Status);
+        var address = inv.CustomerStreet is null && inv.CustomerCity is null ? null
+            : new BuyerAddressRequest(inv.CustomerStreet, inv.CustomerBuildingNumber, inv.CustomerDistrict, inv.CustomerCity, inv.CustomerPostalCode);
 
         return new SaleDto(
             inv.Id, inv.BranchId, inv.Branch.Code, inv.Number, inv.IssuedAt, inv.BusinessDay, inv.Kind, inv.Status,
@@ -136,7 +160,7 @@ public sealed class SalesService(
                 l.LineNo, l.NozzleId, l.Nozzle?.Dispenser?.Number ?? 0, l.Nozzle?.Number ?? 0, l.FuelProductId,
                 l.FuelProduct?.Code ?? "", l.Description, l.Quantity, l.UnitPrice, l.NetAmount, l.VatAmount, l.LineTotal)).ToList(),
             inv.Payments.Select(p => new SalePaymentDto(p.Method, p.Amount, p.Reference)).ToList(),
-            seller, qr);
+            seller, qr, address, eInvoice);
     }
 
     public async Task<PagedResult<SaleListItemDto>> ListAsync(SaleQuery q, CancellationToken ct = default)
@@ -201,20 +225,38 @@ public sealed class SalesService(
 
     public async Task<SaleDto> VoidAsync(Guid id, VoidSaleRequest r, CancellationToken ct = default)
     {
-        var inv = await db.SaleInvoices.Include(i => i.Lines).FirstOrDefaultAsync(i => i.Id == id, ct)
-            ?? throw new NotFoundException("Sale", id);
-        await access.EnsureAccessAsync(inv.BranchId, ct);
-        if (inv.Status == InvoiceStatus.Voided) throw new ConflictException("This sale is already voided.");
-        await DayLock.EnsureOpenAsync(db, inv.BranchId, inv.BusinessDay, ct);
+        for (var attempt = 1; ; attempt++)
+        {
+            var inv = await db.SaleInvoices.Include(i => i.Lines).Include(i => i.Payments).FirstOrDefaultAsync(i => i.Id == id, ct)
+                ?? throw new NotFoundException("Sale", id);
+            await access.EnsureAccessAsync(inv.BranchId, ct);
+            if (inv.Status == InvoiceStatus.Voided) throw new ConflictException("This sale is already voided.");
+            await DayLock.EnsureOpenAsync(db, inv.BranchId, inv.BusinessDay, ct);
 
-        inv.Status = InvoiceStatus.Voided;
-        inv.VoidedAt = clock.GetUtcNow().UtcDateTime;
-        inv.VoidedBy = user.UserId;
-        inv.VoidReason = r.Reason.Trim();
-        await AdjustTanksAsync(inv.Lines, +1, ct);
-        await db.SaveChangesAsync(ct);
-        return await GetAsync(id, ct);
+            inv.Status = InvoiceStatus.Voided;
+            inv.VoidedAt = clock.GetUtcNow().UtcDateTime;
+            inv.VoidedBy = user.UserId;
+            inv.VoidReason = r.Reason.Trim();
+            await AdjustTanksAsync(inv.Lines, +1, ct);
+            // Phase 2: a sale that went to ZATCA is cancelled with a credit note referring to it.
+            ZatcaDocument? creditNote = null;
+            if (await db.ZatcaDocuments.AnyAsync(d => d.SaleInvoiceId == inv.Id && d.Type == ZatcaDocumentType.Invoice, ct))
+                creditNote = await zatca.IssueAsync(inv, ZatcaDocumentType.CreditNote, ct);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                if (creditNote is not null) zatcaSignal.Notify();
+                return await GetAsync(id, ct);
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < MaxNumberAttempts)
+            {
+                // Another till took the unit's next counter value at the same moment; read again and retry.
+                db.DiscardChanges();
+            }
+        }
     }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private async Task<List<SaleInvoiceLine>> BuildLinesAsync(CreateSaleRequest r, CompanySettings settings, DateTime now, CancellationToken ct)
     {

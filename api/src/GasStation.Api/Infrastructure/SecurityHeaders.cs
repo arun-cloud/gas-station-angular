@@ -15,7 +15,9 @@ public static class SecurityHeaders
                 h.XContentTypeOptions = "nosniff";
                 h.XFrameOptions = "DENY";
                 h["Referrer-Policy"] = "no-referrer";
-                h.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+                // The Scalar API reference (Development only) is an HTML page with its own scripts and styles.
+                if (!ctx.Request.Path.StartsWithSegments("/scalar"))
+                    h.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
                 h["Cross-Origin-Resource-Policy"] = "same-site";
                 h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
                 // Invoices, payroll-like cash figures and tokens must not sit in shared caches or the back-forward cache.
@@ -43,6 +45,17 @@ public static class StartupChecks
             problems.Add("ConnectionStrings__Default is empty.");
         if ((config.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? []).Any(o => o.Trim() == "*"))
             problems.Add("Cors__AllowedOrigins must list exact origins, not *.");
+        // ZATCA phase 2 keeps unit keys encrypted with this key; it must be present and the right size.
+        if (config.GetValue("Zatca:Phase2Enabled", false))
+        {
+            var env2 = config["Zatca:Environment"] ?? "";
+            if (env2 is not ("Sandbox" or "Simulation" or "Production"))
+                problems.Add("Zatca__Environment must be Sandbox, Simulation or Production when Zatca__Phase2Enabled is true.");
+            var kek = config["Zatca:KeyEncryptionKey"] ?? "";
+            var ok = false;
+            try { ok = Convert.FromBase64String(kek.Trim()).Length == 32; } catch (FormatException) { }
+            if (!ok) problems.Add("Zatca__KeyEncryptionKey must be Base64 of 32 random bytes (for example: openssl rand -base64 32).");
+        }
         if (problems.Count > 0)
             throw new InvalidOperationException("Configuration is not safe for " + env.EnvironmentName + ": " + string.Join(" ", problems));
     }

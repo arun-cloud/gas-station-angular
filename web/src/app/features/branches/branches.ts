@@ -23,6 +23,8 @@ import { ToastService } from '../../shared/ui/toast';
     .alert { padding: var(--s-3) var(--s-4); border-radius: var(--radius-control); background: var(--halt-soft); color: var(--halt); }
     .actions { white-space: nowrap; }
     .actions .btn + .btn { margin-inline-start: var(--s-2); }
+    .nat-address { border: 1px solid var(--concrete); border-radius: var(--radius-control); padding: var(--s-3) var(--s-4); display: grid; gap: var(--s-3); margin: 0; }
+    .nat-address legend { font-weight: 600; padding-inline: var(--s-1); }
   `,
 })
 export class Branches {
@@ -46,6 +48,9 @@ export class Branches {
     city: ['', Validators.maxLength(100)],
     address: ['', Validators.maxLength(300)],
     phone: ['', Validators.maxLength(20)],
+    buildingNumber: ['', Validators.pattern(/^[0-9]{4}$/)],
+    district: ['', Validators.maxLength(100)],
+    postalCode: ['', Validators.pattern(/^[0-9]{5}$/)],
   });
 
   protected readonly sheetTitle = computed(() => {
@@ -60,7 +65,8 @@ export class Branches {
   }
 
   protected openEdit(b: Branch): void {
-    this.form.reset({ code: b.code, name: b.name, nameAr: b.nameAr ?? '', city: b.city ?? '', address: b.address ?? '', phone: b.phone ?? '' });
+    this.form.reset({ code: b.code, name: b.name, nameAr: b.nameAr ?? '', city: b.city ?? '', address: b.address ?? '', phone: b.phone ?? '',
+      buildingNumber: b.buildingNumber ?? '', district: b.district ?? '', postalCode: b.postalCode ?? '' });
     this.open(b);
   }
 
@@ -71,6 +77,7 @@ export class Branches {
     const body: SaveBranch = {
       code: v.code.trim(), name: v.name.trim(), nameAr: nullIfEmpty(v.nameAr), city: nullIfEmpty(v.city),
       address: nullIfEmpty(v.address), phone: nullIfEmpty(v.phone),
+      buildingNumber: nullIfEmpty(v.buildingNumber), district: nullIfEmpty(v.district), postalCode: nullIfEmpty(v.postalCode),
     };
     this.busy.set(true);
     const req = e === 'new' ? this.api.post<Branch>('/api/branches', body) : this.api.put<Branch>(`/api/branches/${e.id}`, body);
