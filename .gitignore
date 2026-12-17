@@ -21,3 +21,6 @@ Thumbs.db
 !.vscode/extensions.json
 *.db
 backups/
+
+# Quiet check logs
+.logs/
