@@ -73,6 +73,12 @@ public enum CashMovementKind
     SupplierPayment = 5,
     /// <summary>Cash paid from the safe for a branch expense (safe −).</summary>
     Expense = 6,
+    /// <summary>Cash sent to another branch by an approved branch transfer (safe −).</summary>
+    TransferOut = 7,
+    /// <summary>Cash received from another branch by an approved branch transfer (safe +).</summary>
+    TransferIn = 8,
+    /// <summary>Cash drawn from a bank account into the safe (safe +).</summary>
+    BankWithdrawal = 9,
 }
 
 /// <summary>One line of the branch safe ledger. Amount is signed: positive into the safe, negative out.</summary>
@@ -87,6 +93,8 @@ public class CashMovement : AuditableEntity, IBranchScoped
     /// <summary>Deposit slip or drop bag number.</summary>
     public string? Reference { get; set; }
     public string? Note { get; set; }
+    /// <summary>The branch transfer that moved this cash, for TransferIn and TransferOut.</summary>
+    public Guid? BranchTransferId { get; set; }
 }
 
 public enum FaultSeverity

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Supplier } from '../../core/api/models';
 import { FORMAT_PIPES } from '../../core/format/format';
 import { I18nService, TranslatePipe } from '../../core/i18n/i18n.service';
@@ -16,7 +17,7 @@ import { SheetState } from './sheet-state';
 /** Suppliers shared by every branch, with what the branches the user can see owe each one. */
 @Component({
   selector: 'app-suppliers',
-  imports: [ReactiveFormsModule, TranslatePipe, PageHeader, StateView, Sheet, FieldError, ...FORMAT_PIPES],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, PageHeader, StateView, Sheet, FieldError, ...FORMAT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './suppliers.html',
   styleUrl: './purchasing.scss',

@@ -75,9 +75,15 @@
         <app-field-error [control]="depositForm.controls.amount" [server]="serverErrors()['amount']" />
       </div>
       <div class="field">
-        <label for="dp-bank">{{ 'cash.bank' | t }}</label>
-        <input id="dp-bank" class="input" formControlName="bankName" />
-        <app-field-error [control]="depositForm.controls.bankName" [server]="serverErrors()['bankName']" />
+        <label for="dp-bank">{{ 'bank.account' | t }}</label>
+        <select id="dp-bank" class="input" formControlName="bankAccountId" aria-describedby="dp-bank-h">
+          <option value="" disabled>{{ 'bank.pick' | t }}</option>
+          @for (a of activeAccounts(); track a.id) { <option [value]="a.id">{{ a.bankName }} · {{ a.accountName }}</option> }
+        </select>
+        @if (accounts.status() === 'ready' && !activeAccounts().length) {
+          <span id="dp-bank-h" class="hint">{{ 'bank.noneYet' | t }} <a routerLink="/bank">{{ 'nav.bank' | t }}</a></span>
+        }
+        <app-field-error [control]="depositForm.controls.bankAccountId" [server]="serverErrors()['bankAccountId']" />
       </div>
       <div class="field">
         <label for="dp-ref">{{ 'cash.slip' | t }}</label>

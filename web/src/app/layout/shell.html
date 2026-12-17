@@ -37,7 +37,7 @@
           <span>{{ 'nav.branch' | t }}</span>
           <select class="input" [value]="session.branch()?.id" (change)="onBranchChange($event)">
             @for (b of session.branches(); track b.id) {
-              <option [value]="b.id">{{ b.code }} · {{ i18n.localName(b) }}</option>
+              <option [value]="b.id" [selected]="b.id === session.branch()?.id">{{ b.code }} · {{ i18n.localName(b) }}</option>
             }
           </select>
         </label>

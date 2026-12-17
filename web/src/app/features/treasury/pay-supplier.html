@@ -1,0 +1,102 @@
+<app-sheet [heading]="'pay.title' | t" [open]="open()" (closed)="closed.emit()">
+  @if (session.branch(); as branch) {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="stack">
+      <p class="hint">{{ 'pay.from' | t: { b: i18n.localName(branch) } }}</p>
+      @if (sheet.formError()) { <p class="alert" role="alert">{{ sheet.formError() }}</p> }
+
+      <div class="field">
+        <label for="ps-sup">{{ 'po.supplier' | t }}</label>
+        <select id="ps-sup" class="input" [value]="picked()" (change)="pickSupplier($any($event.target).value)">
+          <option value="" disabled>{{ 'po.pickSupplier' | t }}</option>
+          @for (s of suppliers.value()?.items; track s.id) { <option [value]="s.id" [selected]="s.id === picked()">{{ i18n.localName(s) }}</option> }
+        </select>
+      </div>
+
+      @if (picked()) {
+        @if (statement.status() === 'loading') {
+          <p class="hint" role="status">{{ 'common.loading' | t }}</p>
+        } @else if (statement.status() === 'error') {
+          <p class="alert" role="alert">{{ statement.error()?.title }}</p>
+        } @else if (!rows().length) {
+          <p class="hint">{{ 'pay.noBills' | t }}</p>
+        } @else {
+          <div class="spread">
+            <div class="field">
+              <label for="ps-spread">{{ 'pay.spread' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+              <input id="ps-spread" class="input num" type="number" step="0.01" min="0.01" formControlName="spread" dir="ltr" />
+            </div>
+            <button type="button" class="btn btn--quiet" (click)="spread()">{{ 'pay.spreadGo' | t }}</button>
+          </div>
+
+          <fieldset class="bills">
+            <legend>{{ 'pay.bills' | t }}</legend>
+            @for (r of rows(); track r.bill.id; let i = $index) {
+              <div class="bill" [class.on]="r.on" [class.other]="r.bill.branchId !== branch.id">
+                <label class="check">
+                  <input type="checkbox" [checked]="r.on" (change)="toggle(i, $any($event.target).checked)" />
+                  <span class="b-no num">{{ r.bill.invoiceNumber }}</span>
+                </label>
+                <span class="b-meta">
+                  @if (r.bill.branchId !== branch.id) { <span class="tag">{{ branchLabel(r.bill) }}</span> }
+                  <span class="num" [class.neg]="r.bill.isOverdue">{{ 'ap.due' | t }} {{ r.bill.dueDate | d }}</span>
+                  <span class="muted">{{ 'ap.balance' | t }} <bdi class="num" dir="ltr">{{ r.bill.balance | money }}</bdi></span>
+                </span>
+                <label class="b-amt">
+                  <span class="visually-hidden">{{ 'pay.partFor' | t: { n: r.bill.invoiceNumber } }}</span>
+                  <input class="input num" type="number" step="0.01" min="0" [max]="r.bill.balance" [value]="r.on ? r.amount : ''"
+                    (change)="setAmount(i, $any($event.target).value)" dir="ltr" placeholder="0.00" />
+                </label>
+              </div>
+            }
+          </fieldset>
+
+          <dl class="sums">
+            <div class="grand"><dt>{{ 'pay.total' | t }} ({{ session.settings()?.currency }})</dt><dd class="num" dir="ltr">{{ total() | money }}</dd></div>
+          </dl>
+          @for (o of owed(); track o.name) {
+            <p class="owe-note">{{ 'pay.willOwe' | t: { b: o.name, a: (o.amount | money), to: i18n.localName(branch) } }}</p>
+          }
+
+          <div class="pair">
+            <div class="field">
+              <label for="ps-m">{{ 'sales.paidBy' | t }}</label>
+              <select id="ps-m" class="input" formControlName="method">
+                @for (m of methods.value(); track m.id) { <option [value]="m.code">{{ i18n.localName(m) }}</option> }
+              </select>
+            </div>
+            @if (!isCash()) {
+              <div class="field">
+                <label for="ps-acc">{{ 'bank.account' | t }}</label>
+                <select id="ps-acc" class="input" formControlName="bankAccountId" aria-describedby="ps-acc-h">
+                  <option value="" disabled>{{ 'bank.pick' | t }}</option>
+                  @for (a of activeAccounts(); track a.id) { <option [value]="a.id">{{ a.bankName }} · {{ a.accountName }}</option> }
+                </select>
+                @if (accounts.status() === 'ready' && !activeAccounts().length) { <span id="ps-acc-h" class="hint">{{ 'bank.noneYet' | t }}</span> }
+                <app-field-error [control]="form.controls.bankAccountId" [server]="sheet.serverErrors()['bankAccountId']" />
+              </div>
+            }
+          </div>
+          @if (isCash()) { <p class="hint">{{ 'ap.cashFromSafe' | t }}</p> }
+          <div class="pair">
+            <div class="field">
+              <label for="ps-ref">{{ 'cash.reference' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+              <input id="ps-ref" class="input num" formControlName="reference" dir="ltr" />
+            </div>
+            <div class="field">
+              <label for="ps-at">{{ 'ap.paidAt' | t }} <span class="hint">({{ 'cash.nowIfEmpty' | t }})</span></label>
+              <input id="ps-at" class="input num" type="datetime-local" formControlName="paidAt" dir="ltr" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="ps-n">{{ 'prices.note' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
+            <input id="ps-n" class="input" formControlName="note" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn" [disabled]="sheet.busy() || total() <= 0">{{ 'pay.submit' | t: { a: (total() | money) } }}</button>
+            <button type="button" class="btn btn--quiet" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
+          </div>
+        }
+      }
+    </form>
+  }
+</app-sheet>

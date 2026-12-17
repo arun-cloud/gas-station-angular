@@ -119,10 +119,11 @@ public sealed class Phase4Tests : ApiTestBase
     [Fact]
     public async Task Safe_deposits_cannot_exceed_balance_and_are_manager_only()
     {
-        var over = await _admin.PostAsJsonAsync("/api/cash/deposits", new BankDepositRequest(_branch, 50m, "Al Rajhi", "DS-1", null, null), Json.Options);
+        var bank = await CreateBankAccountAsync(_admin, _branch);
+        var over = await _admin.PostAsJsonAsync("/api/cash/deposits", new BankDepositRequest(_branch, bank, 50m, "DS-1", null, null), Json.Options);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, over.StatusCode);
         await Read<CashMovementDto>(await _admin.PostAsJsonAsync("/api/cash/adjustments", new SafeAdjustmentRequest(_branch, 500m, "Opening balance"), Json.Options));
-        var dep = await Read<CashMovementDto>(await _admin.PostAsJsonAsync("/api/cash/deposits", new BankDepositRequest(_branch, 300m, "Al Rajhi", "DS-1", null, null), Json.Options));
+        var dep = await Read<CashMovementDto>(await _admin.PostAsJsonAsync("/api/cash/deposits", new BankDepositRequest(_branch, bank, 300m, "DS-1", null, null), Json.Options));
         Assert.Equal(-300m, dep.Amount);
         var safe = await _admin.GetFromJsonAsync<SafeDto>($"/api/cash/safe?branchId={_branch}", Json.Options);
         Assert.Equal(200m, safe!.Balance);

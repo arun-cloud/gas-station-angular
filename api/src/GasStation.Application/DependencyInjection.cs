@@ -40,6 +40,9 @@ public static class DependencyInjection
         services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
         services.AddScoped<ISupplierInvoiceService, SupplierInvoiceService>();
         services.AddScoped<IExpenseService, ExpenseService>();
+        services.AddScoped<ISupplierPaymentService, SupplierPaymentService>();
+        services.AddScoped<Treasury.IBankService, Treasury.BankService>();
+        services.AddScoped<Treasury.IBranchTransferService, Treasury.BranchTransferService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IReportService, ReportService>();

@@ -1,11 +1,12 @@
 using GasStation.Application.Common;
 using GasStation.Application.Sales;
+using GasStation.Application.Treasury;
 using GasStation.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace GasStation.Application.Purchasing;
 
-/// <summary>Branch running costs. Expenses paid from the safe are mirrored in the safe ledger.</summary>
+/// <summary>Branch running costs. Expenses paid from the safe are mirrored in the safe ledger, bank ones in the bank book.</summary>
 public sealed class ExpenseService(IAppDbContext db, IBranchAccessService access, IUserDirectory users, TimeProvider clock) : IExpenseService
 {
     private const string CategoryList = "EXPENSE_CATEGORY";
@@ -55,6 +56,17 @@ public sealed class ExpenseService(IAppDbContext db, IBranchAccessService access
             Vendor = string.IsNullOrWhiteSpace(r.Vendor) ? null : r.Vendor.Trim(), NetAmount = total - vat, VatAmount = vat, Total = total,
             PaidFrom = r.PaidFrom, Reference = string.IsNullOrWhiteSpace(r.Reference) ? null : r.Reference.Trim(),
         };
+        if (r.PaidFrom == ExpensePaidFrom.Bank)
+        {
+            if (r.BankAccountId is not { } accId) throw new BusinessRuleException("Choose the bank account that paid.");
+            await Ledgers.RequireAccountAsync(db, accId, r.BranchId, ct);
+            e.BankAccountId = accId;
+            db.BankEntries.Add(new BankEntry
+            {
+                BranchId = r.BranchId, BankAccountId = accId, Kind = BankEntryKind.Expense, Amount = -total, OccurredAt = clock.GetUtcNow().UtcDateTime,
+                Reference = e.Reference, Note = Clip(e.Description, 300), ExpenseId = e.Id,
+            });
+        }
         if (r.PaidFrom == ExpensePaidFrom.Safe)
         {
             var safe = (await db.CashMovements.AsNoTracking().Where(m => m.BranchId == r.BranchId).Select(m => m.Amount).ToListAsync(ct)).Sum();
@@ -86,6 +98,15 @@ public sealed class ExpenseService(IAppDbContext db, IBranchAccessService access
                 Reference = e.Reference, Note = Clip($"Voided: {e.Description}. {e.VoidReason}", 300),
             });
         }
+        else if (e.BankAccountId is { } accId)
+        {
+            // Back into the account the expense left, as its own line.
+            db.BankEntries.Add(new BankEntry
+            {
+                BranchId = e.BranchId, BankAccountId = accId, Kind = BankEntryKind.Reversal, Amount = e.Total, OccurredAt = clock.GetUtcNow().UtcDateTime,
+                Reference = e.Reference, Note = Clip($"Voided: {e.Description}. {e.VoidReason}", 300), ExpenseId = e.Id,
+            });
+        }
         await db.SaveChangesAsync(ct);
         return Map(e, await users.GetNamesAsync(e.CreatedBy is { } by ? [by] : [], ct));
     }
@@ -100,5 +121,5 @@ public sealed class ExpenseService(IAppDbContext db, IBranchAccessService access
 
     private static ExpenseDto Map(Expense e, IReadOnlyDictionary<Guid, string> names) => new(
         e.Id, e.BranchId, e.CategoryCode, e.ExpenseDate, e.Description, e.Vendor, e.NetAmount, e.VatAmount, e.Total, e.PaidFrom,
-        e.Reference, e.IsVoided, e.VoidReason, e.CreatedBy is { } by ? names.GetValueOrDefault(by, "—") : "—", e.CreatedAt);
+        e.Reference, e.IsVoided, e.VoidReason, e.CreatedBy is { } by ? names.GetValueOrDefault(by, "—") : "—", e.CreatedAt, e.BankAccountId);
 }

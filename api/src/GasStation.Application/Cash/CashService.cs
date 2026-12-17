@@ -1,11 +1,12 @@
 using GasStation.Application.Common;
 using GasStation.Application.Sales;
+using GasStation.Application.Treasury;
 using GasStation.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace GasStation.Application.Cash;
 
-/// <summary>The branch safe: a signed ledger fed by shifts (floats, drops, handovers) and emptied by bank deposits.</summary>
+/// <summary>The branch safe: a signed ledger fed by shifts (floats, drops, handovers) and emptied by bank deposits into the bank book.</summary>
 public sealed class CashService(IAppDbContext db, IBranchAccessService access, IUserDirectory users, TimeProvider clock) : ICashService
 {
     public async Task<SafeDto> GetSafeAsync(SafeQuery q, CancellationToken ct = default)
@@ -33,6 +34,7 @@ public sealed class CashService(IAppDbContext db, IBranchAccessService access, I
     public async Task<CashMovementDto> DepositAsync(BankDepositRequest r, CancellationToken ct = default)
     {
         await access.EnsureAccessAsync(r.BranchId, ct);
+        var account = await Ledgers.RequireAccountAsync(db, r.BankAccountId, r.BranchId, ct);
         var amount = Vat.Money(r.Amount);
         var balance = await BalanceAsync(r.BranchId, ct);
         if (amount > balance)
@@ -44,9 +46,14 @@ public sealed class CashService(IAppDbContext db, IBranchAccessService access, I
         var m = new CashMovement
         {
             BranchId = r.BranchId, Kind = CashMovementKind.BankDeposit, Amount = -amount, OccurredAt = at,
-            BankName = r.BankName.Trim(), Reference = r.Reference.Trim(), Note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim(),
+            BankName = account.BankName, Reference = r.Reference.Trim(), Note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim(),
         };
         db.CashMovements.Add(m);
+        db.BankEntries.Add(new BankEntry
+        {
+            BranchId = r.BranchId, BankAccountId = account.Id, Kind = BankEntryKind.Deposit, Amount = amount, OccurredAt = at,
+            Reference = m.Reference, Note = m.Note, CashMovementId = m.Id,
+        });
         await db.SaveChangesAsync(ct);
         return Map(m, await users.GetNamesAsync(m.CreatedBy is { } id ? [id] : [], ct));
     }
@@ -64,8 +71,7 @@ public sealed class CashService(IAppDbContext db, IBranchAccessService access, I
         return Map(m, await users.GetNamesAsync(m.CreatedBy is { } id ? [id] : [], ct));
     }
 
-    private async Task<decimal> BalanceAsync(Guid branchId, CancellationToken ct) =>
-        (await db.CashMovements.AsNoTracking().Where(m => m.BranchId == branchId).Select(m => m.Amount).ToListAsync(ct)).Sum();
+    private Task<decimal> BalanceAsync(Guid branchId, CancellationToken ct) => Ledgers.SafeBalanceAsync(db, branchId, ct);
 
     private static CashMovementDto Map(CashMovement m, IReadOnlyDictionary<Guid, string> names) => new(
         m.Id, m.Kind, m.Amount, m.OccurredAt, m.ShiftId, m.BankName, m.Reference, m.Note,

@@ -47,6 +47,8 @@ public sealed class CashMovementConfiguration : IEntityTypeConfiguration<CashMov
         b.HasIndex(x => new { x.ShiftId, x.Kind });
         b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Shift>().WithMany().HasForeignKey(x => x.ShiftId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.BranchTransferId);
+        b.HasOne<BranchTransfer>().WithMany().HasForeignKey(x => x.BranchTransferId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

@@ -2,16 +2,18 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { ApiService, toProblem } from '../../core/api/api.service';
-import { FuelDelivery, PagedResult, PurchaseOrderListItem, Tank, TankDip } from '../../core/api/models';
+import { FuelDelivery, PagedResult, PurchaseOrderListItem, Tank, TankDip, TankOutlook } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { FORMAT_PIPES } from '../../core/format/format';
-import { I18nService, TranslatePipe } from '../../core/i18n/i18n.service';
+import { I18nService, TranslatePipe, countForm } from '../../core/i18n/i18n.service';
 import { BranchRequired } from '../../core/state/branch-required';
 import { SessionStore } from '../../core/state/session-store';
 import { FieldError } from '../../shared/ui/field-error';
 import { ServerErrors, nullIfEmpty, readyToSubmit } from '../../shared/ui/form-utils';
 import { loadableFor } from '../../shared/ui/loadable';
 import { PurchasingApi } from '../purchasing/purchasing-api';
+import { TreasuryApi } from '../treasury/treasury-api';
+import { wholeDays } from '../treasury/payment-math';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Sheet } from '../../shared/ui/sheet';
 import { StateView } from '../../shared/ui/state-view';
@@ -37,6 +39,16 @@ export class StockPage {
 
   private readonly branchId = computed(() => this.session.branch()?.id ?? null);
   protected readonly tanks = loadableFor(this.branchId, (id) => this.api.get<Tank[]>('/api/tanks', { branchId: id }));
+  /** Days until each tank reaches its reorder level, from recent sales. */
+  private readonly treasury = inject(TreasuryApi);
+  protected readonly outlook = loadableFor(this.branchId, (id) => this.treasury.outlook(id));
+  protected outlookFor(tank: Tank): TankOutlook | null {
+    return this.outlook.value()?.find((o) => o.tankId === tank.id) ?? null;
+  }
+  protected readonly days = wholeDays;
+  protected counted(base: 'stock.reorderIn' | 'stock.emptyIn' | 'stock.roughGuide', n: number): string {
+    return this.i18n.t(`${base}.${countForm(n)}`, { n });
+  }
   protected readonly tab = signal<Tab>('dips');
   protected readonly page = signal(1);
   protected readonly dips = loadableFor(

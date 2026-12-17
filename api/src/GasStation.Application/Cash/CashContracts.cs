@@ -4,7 +4,8 @@ using GasStation.Domain.Entities;
 
 namespace GasStation.Application.Cash;
 
-public sealed record BankDepositRequest(Guid BranchId, decimal Amount, string BankName, string Reference, DateTime? DepositedAt, string? Note);
+/// <summary>Cash taken from the safe and paid into one of the branch's bank accounts.</summary>
+public sealed record BankDepositRequest(Guid BranchId, Guid BankAccountId, decimal Amount, string Reference, DateTime? DepositedAt, string? Note);
 public sealed record SafeAdjustmentRequest(Guid BranchId, decimal Amount, string Note);
 
 public sealed record CashMovementDto(
@@ -32,7 +33,7 @@ public sealed class BankDepositRequestValidator : AbstractValidator<BankDepositR
     {
         RuleFor(x => x.BranchId).NotEmpty();
         RuleFor(x => x.Amount).GreaterThan(0).LessThanOrEqualTo(10_000_000m);
-        RuleFor(x => x.BankName).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.BankAccountId).NotEmpty().WithMessage("Choose the bank account the cash was paid into.");
         RuleFor(x => x.Reference).NotEmpty().MaximumLength(50).WithMessage("Enter the deposit slip number.");
         RuleFor(x => x.Note).MaximumLength(300);
     }

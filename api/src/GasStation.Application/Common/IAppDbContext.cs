@@ -35,6 +35,10 @@ public interface IAppDbContext
     DbSet<SupplierInvoice> SupplierInvoices { get; }
     DbSet<SupplierPayment> SupplierPayments { get; }
     DbSet<Expense> Expenses { get; }
+    DbSet<SupplierPaymentAllocation> SupplierPaymentAllocations { get; }
+    DbSet<BankAccount> BankAccounts { get; }
+    DbSet<BankEntry> BankEntries { get; }
+    DbSet<BranchTransfer> BranchTransfers { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<NotificationRead> NotificationReads { get; }

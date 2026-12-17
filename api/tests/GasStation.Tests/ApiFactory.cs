@@ -94,6 +94,15 @@ public abstract class ApiTestBase : IAsyncLifetime
     protected ApiFactory Factory { get; } = new();
 
     public virtual async Task InitializeAsync() => await Factory.InitializeDatabaseAsync();
+
+    /// <summary>Opens a bank account for the branch (owner only) and returns its id.</summary>
+    protected static async Task<Guid> CreateBankAccountAsync(HttpClient admin, Guid branchId, string name = "Rajhi current", decimal opening = 0m)
+    {
+        var res = await admin.PostAsJsonAsync("/api/bank-accounts",
+            new GasStation.Application.Treasury.CreateBankAccountRequest(branchId, "Al Rajhi", name, "SA0380000000608010167519", opening, null), Json.Options);
+        if (!res.IsSuccessStatusCode) throw new InvalidOperationException($"{res.StatusCode}: {await res.Content.ReadAsStringAsync()}");
+        return (await res.Content.ReadFromJsonAsync<GasStation.Application.Treasury.BankAccountDto>(Json.Options))!.Id;
+    }
     public virtual Task DisposeAsync()
     {
         Factory.Dispose();

@@ -116,12 +116,16 @@ public sealed class Phase6Tests : ApiTestBase
         Assert.Equal(HttpStatusCode.Conflict, (await _admin.PostAsJsonAsync("/api/supplier-invoices",
             new CreateSupplierInvoiceRequest(_branch, s.Id, null, "INV-100", today, null, 10m, 0m, null), Json.Options)).StatusCode);
 
+        // A bank payment needs the account it left.
+        Assert.Equal(HttpStatusCode.BadRequest, (await _admin.PostAsJsonAsync($"/api/supplier-invoices/{inv.Id}/payments",
+            new PaySupplierInvoiceRequest(500m, "BANK_TRANSFER", null, "TRX-1", null), Json.Options)).StatusCode);
+        var bank = await CreateBankAccountAsync(_admin, _branch);
         inv = await Read<SupplierInvoiceDto>(await _admin.PostAsJsonAsync($"/api/supplier-invoices/{inv.Id}/payments",
-            new PaySupplierInvoiceRequest(500m, "BANK_TRANSFER", null, "TRX-1", null), Json.Options));
+            new PaySupplierInvoiceRequest(500m, "BANK_TRANSFER", null, "TRX-1", null, bank), Json.Options));
         Assert.Equal(SupplierInvoiceStatus.PartiallyPaid, inv.Status);
         Assert.Equal(650m, inv.Balance);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await _admin.PostAsJsonAsync($"/api/supplier-invoices/{inv.Id}/payments",
-            new PaySupplierInvoiceRequest(700m, "BANK_TRANSFER", null, null, null), Json.Options)).StatusCode);
+            new PaySupplierInvoiceRequest(700m, "BANK_TRANSFER", null, null, null, bank), Json.Options)).StatusCode);
         // The safe is empty, so cash cannot be paid out yet.
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await _admin.PostAsJsonAsync($"/api/supplier-invoices/{inv.Id}/payments",
             new PaySupplierInvoiceRequest(650m, "CASH", null, null, null), Json.Options)).StatusCode);
@@ -159,8 +163,11 @@ public sealed class Phase6Tests : ApiTestBase
             new CreateExpenseRequest(_branch, "maintenance", null, "Hose replaced", "Al Majdouie", 115m, 15m, ExpensePaidFrom.Safe, "R-9"), Json.Options));
         Assert.Equal(100m, e.NetAmount);
         Assert.Equal(385m, await SafeAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, (await _admin.PostAsJsonAsync("/api/expenses",
+            new CreateExpenseRequest(_branch, "UTILITIES", null, "Electricity", "SEC", 2300m, 300m, ExpensePaidFrom.Bank, null), Json.Options)).StatusCode);
+        var bank = await CreateBankAccountAsync(_admin, _branch);
         await Read<ExpenseDto>(await _admin.PostAsJsonAsync("/api/expenses",
-            new CreateExpenseRequest(_branch, "UTILITIES", null, "Electricity", "SEC", 2300m, 300m, ExpensePaidFrom.Bank, null), Json.Options));
+            new CreateExpenseRequest(_branch, "UTILITIES", null, "Electricity", "SEC", 2300m, 300m, ExpensePaidFrom.Bank, null, bank), Json.Options));
         Assert.Equal(385m, await SafeAsync());
 
         var list = await _admin.GetFromJsonAsync<ExpensesDto>($"/api/expenses?branchId={_branch}", Json.Options);

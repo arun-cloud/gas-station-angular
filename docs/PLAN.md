@@ -14,11 +14,12 @@ Status: Done · In progress · Next · Later
 | Reports, audit log, dashboards, alerts | Done | PHASE-7 | Insights · Insights | dashboard, insights | Phase7Tests |
 | ZATCA monitoring, production hardening | Done | PHASE-8 | Zatca · Zatca | zatca | Phase8Tests |
 | ZATCA phase 2 (Fatoora reporting, clearance) | Done | PHASE-9, ZATCA-PHASE-2.md | Zatca/Phase2 · ZatcaPhase2 | zatca | Phase9ZatcaTests, ZatcaSandboxTests |
-| Bank book and branch transfers | In progress (separate thread, not on `main` yet) | PHASE-10 (to write) | Cash? (decide) | cash? (decide) | Phase10Tests |
+| Bank book, supplier payments across bills, branch transfers, days left | Done | PHASE-10 | Treasury, Purchasing (SupplierPaymentService), Stock (outlook) · Treasury, Purchasing, Stock | treasury, purchasing, cash, stock | Phase10TreasuryTests |
 
 ## Next
-- Bank book and branch transfers: finish or restart from this file in a fresh thread. Write `docs/phases/PHASE-10.md` first
-  (objective, DB changes, API table, screens, tests, ≤ 1 page) so later threads read the spec, not the conversation.
+- Nothing in progress. Candidates Arun deferred on 2026-12-17: suggested order quantity per tank (needs about a
+  month of sales history; builds on `StockService.OutlookAsync`) and a shortage-per-attendant report.
+- Small follow-ups from Phase 10: void a supplier payment (D-91); bank or card statement import (D-90).
 
 ## Later
 - (add modules here as one line each; write the phase doc only when the module starts)

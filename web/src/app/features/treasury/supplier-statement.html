@@ -1,0 +1,128 @@
+<p class="back"><a routerLink="/suppliers">{{ 'stmt.back' | t }}</a></p>
+<app-state-view [status]="statement.status()" [error]="statement.error()" (retry)="statement.reload()">
+  @if (statement.value(); as st) {
+    <app-page-header [title]="i18n.localName(st.supplier)" [subtitle]="'stmt.subtitle' | t">
+      @if (session.branch() && st.openBills.length) {
+        <button type="button" class="btn" (click)="pay(null)">{{ 'pay.title' | t }}</button>
+      }
+    </app-page-header>
+
+    <section class="board" [attr.aria-label]="'ap.summary' | t">
+      <div class="cell">
+        <span class="lbl">{{ 'ap.outstanding' | t }} <small>{{ session.settings()?.currency }}</small></span>
+        <span class="val num" dir="ltr">{{ st.supplier.outstanding | money }}</span>
+      </div>
+      <div class="cell">
+        <span class="lbl">{{ 'ap.overdue' | t }}</span>
+        <span class="val val--small num" [class.val--alarm]="st.supplier.overdue > 0" dir="ltr">{{ st.supplier.overdue | money }}</span>
+      </div>
+      <div class="cell">
+        <span class="lbl">{{ 'sup.terms' | t }}</span>
+        <span class="val val--small num">{{ 'sup.days' | t: { n: st.supplier.paymentTermsDays } }}</span>
+      </div>
+    </section>
+
+    <h2 id="sb-h" class="sec-h">{{ 'stmt.byBranch' | t }}</h2>
+    @if (st.branches.length) {
+      <div class="table-wrap">
+        <table class="data" aria-labelledby="sb-h">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'nav.branch' | t }}</th>
+              <th scope="col" class="end">{{ 'stmt.openBills' | t }}</th>
+              <th scope="col" class="end">{{ 'ap.outstanding' | t }}</th>
+              <th scope="col" class="end">{{ 'ap.overdue' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of st.branches; track b.branchId) {
+              <tr>
+                <th scope="row"><span class="code num">{{ b.branchCode }}</span> {{ i18n.localName({ name: b.branchName, nameAr: b.branchNameAr }) }}</th>
+                <td class="end num">{{ b.openBills }}</td>
+                <td class="end num">{{ b.outstanding | money }}</td>
+                <td class="end num" [class.neg]="b.overdue > 0">{{ b.overdue | money }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="hint">{{ 'stmt.nothingOwed' | t }}</p>
+    }
+
+    @if (st.openBills.length) {
+      <h2 id="so-h" class="sec-h">{{ 'stmt.open' | t }}</h2>
+      <div class="table-wrap">
+        <table class="data" aria-labelledby="so-h">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'ap.invoiceNo' | t }}</th>
+              <th scope="col">{{ 'nav.branch' | t }}</th>
+              <th scope="col">{{ 'ap.date' | t }}</th>
+              <th scope="col">{{ 'ap.due' | t }}</th>
+              <th scope="col" class="end">{{ 'sales.total' | t }}</th>
+              <th scope="col" class="end">{{ 'ap.balance' | t }}</th>
+              <th scope="col" class="end"><span class="visually-hidden">{{ 'common.actions' | t }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of st.openBills; track b.id) {
+              <tr>
+                <td class="num">{{ b.invoiceNumber }}</td>
+                <td><span class="code num">{{ b.branchCode }}</span></td>
+                <td class="num">{{ b.invoiceDate | d }}</td>
+                <td class="num" [class.neg]="b.isOverdue">{{ b.dueDate | d }}</td>
+                <td class="end num">{{ b.total | money }}</td>
+                <td class="end num">{{ b.balance | money }}</td>
+                <td class="end">
+                  @if (session.branch()) {
+                    <button type="button" class="btn btn--small" (click)="pay(b.id)">{{ 'ap.pay' | t }}<span class="visually-hidden"> {{ b.invoiceNumber }}</span></button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <h2 id="sp-h" class="sec-h">{{ 'stmt.payments' | t }}</h2>
+    @if (st.payments.length) {
+      <div class="table-wrap">
+        <table class="data" aria-labelledby="sp-h">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'ap.paidAt' | t }}</th>
+              <th scope="col">{{ 'stmt.paidBy' | t }}</th>
+              <th scope="col" class="end">{{ 'shift.amount' | t }}</th>
+              <th scope="col">{{ 'stmt.settled' | t }}</th>
+              <th scope="col">{{ 'cash.reference' | t }}</th>
+              <th scope="col">{{ 'cash.by' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of st.payments; track p.id) {
+              <tr>
+                <td class="num">{{ p.paidAt | dt }}</td>
+                <td><span class="code num">{{ p.branchCode }}</span> @if (p.bankAccount) { <small class="muted sub-ref">{{ p.bankAccount }}</small> } @else { <small class="muted sub-ref">{{ 'money.safe' | t }}</small> }</td>
+                <td class="end num">{{ p.amount | money }}</td>
+                <td>
+                  @for (a of p.allocations; track a.invoiceId) {
+                    <span class="alloc"><bdi class="num">{{ a.invoiceNumber }}</bdi> @if (a.branchId !== p.branchId) { <span class="tag">{{ a.branchCode }}</span> } <bdi class="num muted" dir="ltr">{{ a.amount | money }}</bdi></span>
+                  }
+                  @for (n of p.transferNumbers; track n) { <small class="muted sub-ref">{{ 'stmt.transfer' | t: { n: n } }}</small> }
+                </td>
+                <td><bdi class="num">{{ p.reference ?? '' }}</bdi></td>
+                <td>{{ p.by }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="hint">{{ 'stmt.noPayments' | t }}</p>
+    }
+
+    <app-pay-supplier [open]="paying()" [supplierId]="st.supplier.id" [billId]="payBill()" (closed)="paying.set(false)" (paid)="paid()" />
+  }
+</app-state-view>

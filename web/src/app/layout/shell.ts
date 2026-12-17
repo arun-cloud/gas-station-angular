@@ -48,7 +48,9 @@ const NAV: readonly NavGroup[] = [
     label: 'nav.groupOffice',
     items: [
       { path: '/reconciliation', label: 'nav.reconciliation', roles: MANAGERS },
+      { path: '/money', label: 'nav.money', roles: MANAGERS },
       { path: '/cash', label: 'nav.cash', roles: MANAGERS },
+      { path: '/bank', label: 'nav.bank', roles: MANAGERS },
       { path: '/purchases', label: 'nav.purchases', roles: MANAGERS },
       { path: '/payables', label: 'nav.payables', roles: MANAGERS },
       { path: '/expenses', label: 'nav.expenses', roles: MANAGERS },

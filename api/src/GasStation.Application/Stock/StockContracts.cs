@@ -27,8 +27,18 @@ public sealed record StockQuery : PageQuery
     public DateOnly? To { get; init; }
 }
 
+/// <summary>
+/// How long a tank's fuel lasts at its recent pace. AverageDailyLitres is litres sold per day over the last
+/// OutlookWindowDays (or since the first sale, if later); the forecast is only trusted from 7 days of history.
+/// </summary>
+public sealed record TankOutlookDto(
+    Guid TankId, int TankNumber, decimal CurrentLevel, decimal MinLevel, decimal AverageDailyLitres, int DaysOfHistory, bool EnoughHistory,
+    decimal? DaysToReorder, decimal? DaysToEmpty, DateOnly? ReorderBy);
+
 public interface IStockService
 {
+    /// <summary>Days until each active tank of the branch reaches its reorder level and runs dry.</summary>
+    Task<IReadOnlyList<TankOutlookDto>> OutlookAsync(Guid branchId, CancellationToken ct = default);
     Task<PagedResult<TankDipDto>> ListDipsAsync(StockQuery query, CancellationToken ct = default);
     Task<TankDipDto> RecordDipAsync(RecordDipRequest request, CancellationToken ct = default);
     Task<PagedResult<FuelDeliveryDto>> ListDeliveriesAsync(StockQuery query, CancellationToken ct = default);
