@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "BASH_MAX_OUTPUT_LENGTH": "12000",
+    "CI": "1",
+    "NG_CLI_ANALYTICS": "false",
+    "DOTNET_NOLOGO": "1",
+    "DOTNET_CLI_TELEMETRY_OPTOUT": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(scripts/check.sh:*)",
+      "Bash(bash scripts/check.sh:*)"
+    ],
+    "deny": [
+      "Read(./web/node_modules/**)",
+      "Read(./web/dist/**)",
+      "Read(./web/.angular/**)",
+      "Read(./web/coverage/**)",
+      "Read(./web/package-lock.json)",
+      "Read(./api/**/bin/**)",
+      "Read(./api/**/obj/**)",
+      "Read(./api/**/TestResults/**)",
+      "Read(./api/src/GasStation.Infrastructure/Persistence/Migrations/*.Designer.cs)",
+      "Read(./api/src/GasStation.Infrastructure/Persistence/Migrations/AppDbContextModelSnapshot.cs)",
+      "Read(./web/public/favicon.ico)"
+    ]
+  }
+}
