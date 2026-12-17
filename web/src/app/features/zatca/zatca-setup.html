@@ -1,0 +1,128 @@
+<app-page-header [title]="'zatcaSetup.title' | t" [subtitle]="'zatcaSetup.subtitle' | t">
+  <a class="btn btn--quiet" routerLink="/zatca">{{ 'zatcaSetup.toMonitor' | t }}</a>
+</app-page-header>
+
+<app-state-view [status]="setup.status()" [error]="setup.error()" [empty]="false" [emptyText]="''" (retry)="setup.reload()">
+  @if (setup.value(); as s) {
+    <section class="board" [attr.aria-label]="'zatcaSetup.server' | t">
+      <div class="cell">
+        <span class="lbl">{{ 'zatcaSetup.environment' | t }}</span>
+        <span class="val val--small" dir="ltr" [class.val--alarm]="!s.environmentValid">{{ s.environment || '—' }}</span>
+        <span class="lbl">{{ (s.environmentValid ? 'zatcaSetup.envOk' : 'zatcaSetup.envBad') | t }}</span>
+      </div>
+      <div class="cell">
+        <span class="lbl">{{ 'zatcaSetup.keyStore' | t }}</span>
+        <span class="val val--small" [class.val--alarm]="!s.keyConfigured">{{ (s.keyConfigured ? 'zatcaSetup.keyOk' : 'zatcaSetup.keyMissing') | t }}</span>
+        <span class="lbl">{{ 'zatcaSetup.keyHint' | t }}</span>
+      </div>
+      <div class="cell">
+        <span class="lbl">{{ 'zatcaSetup.sending' | t }}</span>
+        <span class="val val--small">{{ (s.phase2Enabled ? 'zatca.connected' : 'zatcaSetup.off') | t }}</span>
+        <span class="lbl">{{ (s.phase2Enabled ? 'zatcaSetup.sendingOn' : 'zatcaSetup.sendingOff') | t }}</span>
+      </div>
+    </section>
+
+    @if (!s.environmentValid || !s.keyConfigured) {
+      <p class="notice" role="note">{{ 'zatcaSetup.configFirst' | t }}</p>
+    }
+
+    <ul class="units">
+      @for (u of s.branches; track u.branchId) {
+        <li class="unit" [attr.data-state]="u.device?.status ?? 'None'">
+          <header class="u-head">
+            <span class="u-code num" dir="ltr">{{ u.branchCode }}</span>
+            <h2 class="u-name">{{ i18n.localName({ name: u.branchName, nameAr: u.branchNameAr }) }}</h2>
+            <span [class]="statusClass(u)">{{ statusKey(u) | t }}</span>
+          </header>
+
+          <ol class="track" [attr.aria-label]="'zatcaSetup.progress' | t">
+            @for (st of steps; track st; let i = $index) {
+              <li [attr.data-step]="stepState(u, i)">
+                <span class="dot" aria-hidden="true">{{ i + 1 }}</span>
+                <span>{{ stepKey(st) | t }}</span>
+                <span class="visually-hidden">: {{ stepStateKey(u, i) | t }}</span>
+              </li>
+            }
+          </ol>
+
+          @if (u.missing.length && canStart(u)) {
+            <div class="missing">
+              <p>{{ 'zatcaSetup.missingFirst' | t }}</p>
+              <ul>
+                @for (m of u.missing; track m) {
+                  <li><a [routerLink]="missingLink(m)">{{ missingKey(m) | t }}</a></li>
+                }
+              </ul>
+            </div>
+          }
+
+          @if (u.device; as d) {
+            <dl class="facts">
+              <div><dt>{{ 'zatcaSetup.serial' | t }}</dt><dd class="num" dir="ltr">{{ d.serialNumber }}</dd></div>
+              <div><dt>{{ 'zatcaSetup.env' | t }}</dt><dd dir="ltr">{{ d.environment }}</dd></div>
+              @if (d.activatedAt) { <div><dt>{{ 'zatcaSetup.activated' | t }}</dt><dd>{{ d.activatedAt | dt }}</dd></div> }
+              @if (d.certificateExpiresAt) {
+                <div><dt>{{ 'zatcaSetup.expires' | t }}</dt><dd [class.neg]="expiringSoon(d)">{{ d.certificateExpiresAt | d }}</dd></div>
+              }
+              @if (d.status === 'Active') { <div><dt>{{ 'zatcaSetup.counter' | t }}</dt><dd class="num" dir="ltr">{{ d.lastIcv }}</dd></div> }
+            </dl>
+            @if (d.lastError && d.status !== 'Active') {
+              <p class="u-error" role="alert"><strong>{{ 'zatcaSetup.lastError' | t }}</strong> <span dir="auto">{{ d.lastError }}</span></p>
+            }
+          }
+
+          <div class="u-actions">
+            @if (canStart(u)) {
+              <button type="button" class="btn" [disabled]="busy() !== null || u.missing.length > 0 || !s.environmentValid || !s.keyConfigured" (click)="start(u)">
+                {{ (busy() === u.branchId ? 'zatcaSetup.working' : 'zatcaSetup.start') | t }}
+              </button>
+              <p class="hint">{{ 'zatcaSetup.startHint' | t }}</p>
+            } @else if (inProgress(u)) {
+              @if (u.device!.status === 'CsrCreated') {
+                <div class="otp">
+                  <label [for]="'otp-' + u.branchId">{{ 'zatcaSetup.otp' | t }}</label>
+                  <input class="input num" [id]="'otp-' + u.branchId" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="6"
+                    [value]="otpOf(u.branchId)" (input)="setOtp(u.branchId, $any($event.target).value)" [attr.aria-describedby]="'otp-hint-' + u.branchId" />
+                  <p class="hint" [id]="'otp-hint-' + u.branchId">{{ (s.environment === 'Sandbox' ? 'zatcaSetup.otpSandbox' : 'zatcaSetup.otpHint') | t }}</p>
+                </div>
+              }
+              <button type="button" class="btn" [disabled]="busy() !== null || (u.device!.status === 'CsrCreated' && !otpValid(u.branchId))" (click)="onboard(u)">
+                {{ (busy() === u.branchId ? 'zatcaSetup.working' : u.device!.status === 'CsrCreated' ? 'zatcaSetup.onboard' : 'zatcaSetup.resume') | t }}
+              </button>
+              <button type="button" class="btn btn--quiet" [disabled]="busy() !== null" (click)="start(u)">{{ 'zatcaSetup.restart' | t }}</button>
+            } @else if (u.device?.status === 'Active') {
+              @if (renewing() === u.branchId) {
+                <div class="otp">
+                  <label [for]="'renew-' + u.branchId">{{ 'zatcaSetup.otp' | t }}</label>
+                  <input class="input num" [id]="'renew-' + u.branchId" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="6"
+                    [value]="otpOf(u.branchId)" (input)="setOtp(u.branchId, $any($event.target).value)" />
+                  <p class="hint">{{ 'zatcaSetup.renewHint' | t }}</p>
+                </div>
+                <button type="button" class="btn" [disabled]="busy() !== null || !otpValid(u.branchId)" (click)="renew(u)">
+                  {{ (busy() === u.branchId ? 'zatcaSetup.working' : 'zatcaSetup.renewNow') | t }}
+                </button>
+                <button type="button" class="btn btn--quiet" (click)="renewing.set(null)">{{ 'common.cancel' | t }}</button>
+              } @else {
+                <button type="button" class="btn btn--quiet" [disabled]="busy() !== null" (click)="renewing.set(u.branchId)">{{ 'zatcaSetup.renew' | t }}</button>
+                <button type="button" class="btn btn--quiet btn--danger-text" [disabled]="busy() !== null" (click)="retire(u)">{{ 'zatcaSetup.retire' | t }}</button>
+              }
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="hint">{{ 'zatcaSetup.noBranches' | t }}</li>
+      }
+    </ul>
+
+    <section class="panel how">
+      <h2 class="panel-title">{{ 'zatcaSetup.howTitle' | t }}</h2>
+      <ol>
+        <li>{{ 'zatcaSetup.how1' | t }}</li>
+        <li>{{ 'zatcaSetup.how2' | t }}</li>
+        <li>{{ 'zatcaSetup.how3' | t }}</li>
+        <li>{{ 'zatcaSetup.how4' | t }}</li>
+        <li>{{ 'zatcaSetup.how5' | t }}</li>
+      </ol>
+    </section>
+  }
+</app-state-view>

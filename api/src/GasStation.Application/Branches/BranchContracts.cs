@@ -5,10 +5,12 @@ namespace GasStation.Application.Branches;
 
 public sealed record BranchDto(
     Guid Id, string Code, string Name, string? NameAr, string? Address, string? City, string? Phone,
-    bool IsActive, DateTime CreatedAt, DateTime UpdatedAt);
+    bool IsActive, DateTime CreatedAt, DateTime UpdatedAt,
+    string? BuildingNumber = null, string? District = null, string? PostalCode = null);
 
 public sealed record SaveBranchRequest(
-    string Code, string Name, string? NameAr, string? Address, string? City, string? Phone);
+    string Code, string Name, string? NameAr, string? Address, string? City, string? Phone,
+    string? BuildingNumber = null, string? District = null, string? PostalCode = null);
 
 public sealed record BranchQuery : PageQuery
 {
@@ -36,5 +38,11 @@ public sealed class SaveBranchRequestValidator : AbstractValidator<SaveBranchReq
         RuleFor(x => x.Address).MaximumLength(300);
         RuleFor(x => x.City).MaximumLength(100);
         RuleFor(x => x.Phone).MaximumLength(20);
+        // Saudi national address parts, needed on ZATCA phase 2 invoices.
+        RuleFor(x => x.BuildingNumber).Matches("^[0-9]{4}$").When(x => !string.IsNullOrWhiteSpace(x.BuildingNumber))
+            .WithMessage("Building number is 4 digits.");
+        RuleFor(x => x.District).MaximumLength(100);
+        RuleFor(x => x.PostalCode).Matches("^[0-9]{5}$").When(x => !string.IsNullOrWhiteSpace(x.PostalCode))
+            .WithMessage("Postal code is 5 digits.");
     }
 }

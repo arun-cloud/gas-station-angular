@@ -63,6 +63,7 @@ const NAV: readonly NavGroup[] = [
       { path: '/branches', label: 'nav.branches', roles: ADMIN },
       { path: '/users', label: 'nav.users', roles: ADMIN },
       { path: '/audit', label: 'nav.audit', roles: ADMIN },
+      { path: '/zatca/setup', label: 'nav.zatcaSetup', roles: ADMIN },
       { path: '/settings', label: 'nav.settings', roles: MANAGERS },
     ],
   },

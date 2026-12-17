@@ -133,6 +133,36 @@
               <span class="hint">{{ 'sales.vatHint' | t }}</span>
               <app-field-error [control]="customer.controls.vatNumber" [server]="serverErrors()['customerVatNumber']" />
             </div>
+            <fieldset class="buyer-address">
+              <legend>{{ 'sales.buyerAddress' | t }}</legend>
+              <p class="hint">{{ 'sales.buyerAddressHint' | t }}</p>
+              <div class="field">
+                <label for="c-street">{{ 'address.street' | t }}</label>
+                <input id="c-street" class="input" formControlName="street" autocomplete="address-line1" />
+              </div>
+              <div class="addr-row">
+                <div class="field">
+                  <label for="c-building">{{ 'address.buildingNumber' | t }}</label>
+                  <input id="c-building" class="input num" formControlName="buildingNumber" inputmode="numeric" dir="ltr" maxlength="4" />
+                  <app-field-error [control]="customer.controls.buildingNumber" [server]="serverErrors()['customerAddress.BuildingNumber']" />
+                </div>
+                <div class="field">
+                  <label for="c-postal">{{ 'address.postalCode' | t }}</label>
+                  <input id="c-postal" class="input num" formControlName="postalCode" inputmode="numeric" dir="ltr" maxlength="5" autocomplete="postal-code" />
+                  <app-field-error [control]="customer.controls.postalCode" [server]="serverErrors()['customerAddress.PostalCode']" />
+                </div>
+              </div>
+              <div class="addr-row">
+                <div class="field">
+                  <label for="c-district">{{ 'address.district' | t }}</label>
+                  <input id="c-district" class="input" formControlName="district" />
+                </div>
+                <div class="field">
+                  <label for="c-city">{{ 'address.city' | t }}</label>
+                  <input id="c-city" class="input" formControlName="city" autocomplete="address-level2" />
+                </div>
+              </div>
+            </fieldset>
           </div>
         }
 

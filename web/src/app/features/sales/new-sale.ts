@@ -70,6 +70,12 @@ export class NewSale {
   protected readonly customer = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.maxLength(200)]],
     vatNumber: ['', [Validators.pattern(/^3\d{13}3$/)]],
+    // Buyer national address: ZATCA phase 2 clears tax invoices only with it.
+    street: ['', [Validators.maxLength(200)]],
+    buildingNumber: ['', [Validators.pattern(/^[0-9]{4}$/)]],
+    district: ['', [Validators.maxLength(100)]],
+    city: ['', [Validators.maxLength(100)]],
+    postalCode: ['', [Validators.pattern(/^[0-9]{5}$/)]],
   });
 
   protected readonly pump = computed(() => this.sellable().find((p) => p.id === this.pumpId()) ?? null);
@@ -159,6 +165,10 @@ export class NewSale {
       payments,
       customerName: this.taxInvoice() ? nullIfEmpty(c.name) : null,
       customerVatNumber: this.taxInvoice() ? nullIfEmpty(c.vatNumber) : null,
+      customerAddress: this.taxInvoice() && (c.street || c.buildingNumber || c.district || c.city || c.postalCode)
+        ? { street: nullIfEmpty(c.street), buildingNumber: nullIfEmpty(c.buildingNumber), district: nullIfEmpty(c.district),
+            city: nullIfEmpty(c.city), postalCode: nullIfEmpty(c.postalCode) }
+        : null,
     }).subscribe({
       next: (sale) => {
         this.busy.set(false);

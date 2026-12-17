@@ -10,7 +10,10 @@ public sealed record SalePaymentRequest(string Method, decimal Amount, string? R
 /// <summary>Each line gives either litres (Quantity) or money (Amount), not both.</summary>
 public sealed record CreateSaleRequest(
     Guid BranchId, Guid ClientReference, IReadOnlyList<SaleLineRequest> Lines, IReadOnlyList<SalePaymentRequest> Payments,
-    string? CustomerName, string? CustomerVatNumber);
+    string? CustomerName, string? CustomerVatNumber, BuyerAddressRequest? CustomerAddress = null);
+
+/// <summary>Buyer national address for a tax (B2B) invoice. Required once ZATCA phase 2 is on for the branch.</summary>
+public sealed record BuyerAddressRequest(string? Street, string? BuildingNumber, string? District, string? City, string? PostalCode);
 
 public sealed record VoidSaleRequest(string Reason);
 
@@ -25,7 +28,15 @@ public sealed record SaleDto(
     InvoiceStatus Status, Guid CashierId, string CashierName, string? CustomerName, string? CustomerVatNumber,
     decimal VatRate, bool PricesIncludeVat, decimal NetTotal, decimal VatTotal, decimal GrandTotal,
     DateTime? VoidedAt, string? VoidReason, IReadOnlyList<SaleLineDto> Lines, IReadOnlyList<SalePaymentDto> Payments,
-    SellerDto Seller, string QrCode);
+    SellerDto Seller, string QrCode, BuyerAddressRequest? CustomerAddress = null, SaleEInvoiceDto? EInvoice = null);
+
+/// <summary>
+/// ZATCA phase 2 state of a sale. <see cref="QrCode"/> replaces the phase 1 QR on the printed invoice; for a standard
+/// invoice it is ZATCA's own and arrives once the invoice is cleared.
+/// </summary>
+public sealed record SaleEInvoiceDto(
+    Guid DocumentId, ZatcaDocumentStatus Status, long Icv, Guid Uuid, string? QrCode,
+    Guid? CreditNoteId, ZatcaDocumentStatus? CreditNoteStatus);
 
 public sealed record SellerDto(string Name, string? NameAr, string VatNumber, string? Address, string BranchName, string? BranchNameAr);
 
@@ -89,6 +100,16 @@ public sealed class CreateSaleRequestValidator : AbstractValidator<CreateSaleReq
             .WithMessage("VAT number must be 15 digits, starting and ending with 3.");
         RuleFor(x => x.CustomerName).NotEmpty().When(x => !string.IsNullOrWhiteSpace(x.CustomerVatNumber))
             .WithMessage("A tax invoice needs the customer's name.");
+        RuleFor(x => x.CustomerAddress!).ChildRules(a =>
+        {
+            a.RuleFor(x => x.Street).MaximumLength(200);
+            a.RuleFor(x => x.District).MaximumLength(100);
+            a.RuleFor(x => x.City).MaximumLength(100);
+            a.RuleFor(x => x.BuildingNumber).Matches("^[0-9]{4}$").When(x => !string.IsNullOrWhiteSpace(x.BuildingNumber))
+                .WithMessage("Building number is 4 digits.");
+            a.RuleFor(x => x.PostalCode).Matches("^[0-9]{5}$").When(x => !string.IsNullOrWhiteSpace(x.PostalCode))
+                .WithMessage("Postal code is 5 digits.");
+        }).When(x => x.CustomerAddress is not null);
     }
 }
 

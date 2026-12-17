@@ -11,7 +11,7 @@ namespace GasStation.Application.Zatca;
 /// Checks a branch's invoices against the ZATCA e-invoicing rules the app is responsible for: seller details,
 /// unbroken numbering, an intact hash chain, consistent totals, buyer VAT numbers on tax invoices and reasons on voids.
 /// </summary>
-public sealed partial class ZatcaMonitorService(IAppDbContext db, IBranchAccessService access, IOptions<ZatcaOptions> options)
+public sealed partial class ZatcaMonitorService(IAppDbContext db, IBranchAccessService access, IOptions<ZatcaOptions> options, TimeProvider clock)
     : IZatcaMonitorService
 {
     private const int MaxExamples = 20;
@@ -53,10 +53,70 @@ public sealed partial class ZatcaMonitorService(IAppDbContext db, IBranchAccessS
             .Where(i => i.Status == InvoiceStatus.Voided && string.IsNullOrWhiteSpace(i.VoidReason))
             .Select(i => new ZatcaIssueDto(i.Id, i.Number, null))));
 
+        ZatcaPhase2SummaryDto? phase2 = null;
+        if (options.Value.Phase2Enabled)
+        {
+            if (!Phase2.ZatcaModelFactory.IsDigits(branch.BuildingNumber, 4) || string.IsNullOrWhiteSpace(branch.District)
+                || !Phase2.ZatcaModelFactory.IsDigits(branch.PostalCode, 5))
+                seller.Add(Check("nationalAddress", ZatcaCheckStatus.Fail, [new ZatcaIssueDto(null, null, branch.Code)]));
+            else seller.Add(Check("nationalAddress", ZatcaCheckStatus.Fail, []));
+            phase2 = await Phase2ChecksAsync(q, invoices, checks, ct);
+        }
+
         return new ZatcaComplianceDto(q.From, q.To, invoices.Count,
             invoices.Count(i => i.Kind == InvoiceKind.Simplified), invoices.Count(i => i.Kind == InvoiceKind.Standard),
             invoices.Count(i => i.Status == InvoiceStatus.Voided), invoices.Count(i => i.InvoiceHash is not null),
-            seller, checks, options.Value.Phase2Enabled, options.Value.Environment);
+            seller, checks, options.Value.Phase2Enabled, options.Value.Environment, phase2);
+    }
+
+    /// <summary>
+    /// Phase 2: the branch has an active unit with a certificate that is not about to expire, every sale since the unit
+    /// went live was signed, and ZATCA has accepted the documents. Simplified documents must reach ZATCA within 24 hours.
+    /// </summary>
+    private async Task<ZatcaPhase2SummaryDto> Phase2ChecksAsync(ZatcaQuery q, List<SaleInvoice> invoices, List<ZatcaCheckDto> checks, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var env = options.Value.Environment;
+        var device = await db.ZatcaDevices.AsNoTracking()
+            .Where(d => d.BranchId == q.BranchId && d.Status == ZatcaDeviceStatus.Active && d.Environment == env)
+            .OrderByDescending(d => d.ActivatedAt).FirstOrDefaultAsync(ct);
+        var latest = device ?? await db.ZatcaDevices.AsNoTracking()
+            .Where(d => d.BranchId == q.BranchId && d.Status != ZatcaDeviceStatus.Retired).OrderByDescending(d => d.CreatedAt).FirstOrDefaultAsync(ct);
+
+        if (device is null)
+            checks.Add(Check("onboarding", ZatcaCheckStatus.Fail, [new ZatcaIssueDto(null, null, latest?.Status.ToString() ?? "none")]));
+        else if (device.CertificateExpiresAt is { } exp && exp <= now.AddDays(30))
+            checks.Add(Check("onboarding", ZatcaCheckStatus.Warning, [new ZatcaIssueDto(null, null, exp.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))]));
+        else checks.Add(Check("onboarding", ZatcaCheckStatus.Fail, []));
+
+        var ids = invoices.Select(i => i.Id).ToList();
+        var docs = await db.ZatcaDocuments.AsNoTracking().Where(d => ids.Contains(d.SaleInvoiceId))
+            .Select(d => new { d.Id, d.SaleInvoiceId, d.Number, d.Type, d.Kind, d.Status, d.CreatedAt, d.Messages }).ToListAsync(ct);
+        var signedSales = docs.Where(d => d.Type == ZatcaDocumentType.Invoice).Select(d => d.SaleInvoiceId).ToHashSet();
+
+        checks.Add(Check("notSigned", ZatcaCheckStatus.Warning, device?.ActivatedAt is { } live
+            ? invoices.Where(i => i.IssuedAt >= live && !signedSales.Contains(i.Id)).OrderBy(i => i.Sequence).Select(i => new ZatcaIssueDto(i.Id, i.Number, null))
+            : []));
+
+        var pending = docs.Where(d => d.Status == ZatcaDocumentStatus.Pending).ToList();
+        var late = pending.Where(d => d.CreatedAt <= now.AddHours(-24)).ToList();
+        checks.Add(Check("pending", late.Count > 0 ? ZatcaCheckStatus.Fail : ZatcaCheckStatus.Warning,
+            (late.Count > 0 ? late : pending).OrderBy(d => d.CreatedAt).Select(d => new ZatcaIssueDto(d.SaleInvoiceId, d.Number, d.Kind.ToString()))));
+        checks.Add(Check("rejected", ZatcaCheckStatus.Fail, docs.Where(d => d.Status == ZatcaDocumentStatus.Rejected)
+            .Select(d => new ZatcaIssueDto(d.SaleInvoiceId, d.Number, FirstCode(d.Messages)))));
+        checks.Add(Check("warnings", ZatcaCheckStatus.Info, docs.Where(d => d.Status == ZatcaDocumentStatus.AcceptedWithWarnings)
+            .Select(d => new ZatcaIssueDto(d.SaleInvoiceId, d.Number, FirstCode(d.Messages)))));
+
+        return new ZatcaPhase2SummaryDto(latest?.Status.ToString() ?? "None", device?.CertificateExpiresAt, docs.Count,
+            docs.Count(d => d.Status == ZatcaDocumentStatus.Reported), docs.Count(d => d.Status == ZatcaDocumentStatus.Cleared),
+            docs.Count(d => d.Status == ZatcaDocumentStatus.AcceptedWithWarnings), pending.Count,
+            docs.Count(d => d.Status == ZatcaDocumentStatus.Rejected));
+    }
+
+    private static string? FirstCode(string? messages)
+    {
+        var list = Phase2.ZatcaDocumentService.ParseMessages(messages);
+        return (list.FirstOrDefault(m => m.Type == "ERROR") ?? list.FirstOrDefault())?.Code;
     }
 
     private static List<ZatcaCheckDto> SellerChecks(Company company, Branch branch)

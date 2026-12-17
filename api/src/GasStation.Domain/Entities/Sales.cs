@@ -34,6 +34,12 @@ public class SaleInvoice : AuditableEntity, IBranchScoped
 
     public string? CustomerName { get; set; }
     public string? CustomerVatNumber { get; set; }
+    /// <summary>Buyer national address, required on standard (B2B) invoices once ZATCA phase 2 is on.</summary>
+    public string? CustomerStreet { get; set; }
+    public string? CustomerBuildingNumber { get; set; }
+    public string? CustomerDistrict { get; set; }
+    public string? CustomerCity { get; set; }
+    public string? CustomerPostalCode { get; set; }
 
     public decimal VatRate { get; set; }
     public bool PricesIncludeVat { get; set; }

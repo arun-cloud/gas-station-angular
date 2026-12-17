@@ -11,6 +11,7 @@ using GasStation.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
@@ -22,6 +23,9 @@ builder.Services.AddInfrastructure(config);
 builder.Services.AddOptions<GasStation.Api.Jobs.NotificationOptions>().Bind(config.GetSection(GasStation.Api.Jobs.NotificationOptions.Section));
 builder.Services.AddHostedService<GasStation.Api.Jobs.NotificationScanner>();
 builder.Services.Configure<GasStation.Application.Zatca.ZatcaOptions>(config.GetSection(GasStation.Application.Zatca.ZatcaOptions.Section));
+builder.Services.AddSingleton<GasStation.Api.Jobs.ZatcaSubmissionSignal>();
+builder.Services.AddSingleton<GasStation.Application.Zatca.Phase2.IZatcaSubmissionSignal>(sp => sp.GetRequiredService<GasStation.Api.Jobs.ZatcaSubmissionSignal>());
+builder.Services.AddHostedService<GasStation.Api.Jobs.ZatcaSubmissionWorker>();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
@@ -44,7 +48,20 @@ builder.Services.AddControllers(o => o.Filters.AddService<ValidationFilter>())
             return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(problem);
         };
     });
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer((document, _, _) =>
+{
+    // Lets the Scalar API reference send the sign-in token: paste an access token once and every call uses it.
+    document.Components ??= new Microsoft.OpenApi.OpenApiComponents();
+    document.Components.SecuritySchemes ??= new Dictionary<string, Microsoft.OpenApi.IOpenApiSecurityScheme>();
+    document.Components.SecuritySchemes["Bearer"] = new Microsoft.OpenApi.OpenApiSecurityScheme
+    {
+        Type = Microsoft.OpenApi.SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Access token from POST /api/auth/login.",
+    };
+    return Task.CompletedTask;
+}));
 
 var jwt = config.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -105,7 +122,11 @@ app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseApiSecurityHeaders();
 if (config.GetValue("Security:Hsts", false)) app.UseHsts();
-if (app.Environment.IsDevelopment()) app.MapOpenApi();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference(o => o.AddPreferredSecuritySchemes("Bearer"));
+}
 
 app.UseCors();
 app.UseRateLimiter();

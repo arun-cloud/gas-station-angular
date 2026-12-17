@@ -44,6 +44,9 @@ public static class DependencyInjection
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<Zatca.IZatcaMonitorService, Zatca.ZatcaMonitorService>();
+        services.AddScoped<Zatca.Phase2.IZatcaInvoiceIssuer, Zatca.Phase2.ZatcaInvoiceIssuer>();
+        services.AddScoped<Zatca.Phase2.IZatcaOnboardingService, Zatca.Phase2.ZatcaOnboardingService>();
+        services.AddScoped<Zatca.Phase2.IZatcaDocumentService, Zatca.Phase2.ZatcaDocumentService>();
         services.AddScoped<IDashboardService, DashboardService>();
         return services;
     }

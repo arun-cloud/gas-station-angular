@@ -70,6 +70,9 @@ public sealed class BranchService(IAppDbContext db, IBranchAccessService access)
         b.NameAr = r.NameAr?.Trim();
         b.Address = r.Address?.Trim();
         b.City = r.City?.Trim();
+        b.BuildingNumber = string.IsNullOrWhiteSpace(r.BuildingNumber) ? null : r.BuildingNumber.Trim();
+        b.District = string.IsNullOrWhiteSpace(r.District) ? null : r.District.Trim();
+        b.PostalCode = string.IsNullOrWhiteSpace(r.PostalCode) ? null : r.PostalCode.Trim();
         b.Phone = r.Phone?.Trim();
     }
 
@@ -83,5 +86,6 @@ public sealed class BranchService(IAppDbContext db, IBranchAccessService access)
         await db.Branches.FirstOrDefaultAsync(b => b.Id == id, ct) ?? throw new NotFoundException("Branch", id);
 
     private static BranchDto Map(Branch b) => new(
-        b.Id, b.Code, b.Name, b.NameAr, b.Address, b.City, b.Phone, b.IsActive, b.CreatedAt, b.UpdatedAt);
+        b.Id, b.Code, b.Name, b.NameAr, b.Address, b.City, b.Phone, b.IsActive, b.CreatedAt, b.UpdatedAt,
+        b.BuildingNumber, b.District, b.PostalCode);
 }

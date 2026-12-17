@@ -14,3 +14,9 @@
   li { display: flex; flex-wrap: wrap; gap: var(--s-3); } }
 .phase2 { max-inline-size: 60rem; p { max-width: 75ch; } }
 .status:not(.status--go):not(.status--halt):not(.status--wait) { background: var(--concrete); color: var(--asphalt-muted); }
+.phase2 a { margin-block-start: var(--s-3); }
+.phase2-live { margin-block-end: var(--s-5); }
+.p2-board .cell { flex: 1 1 12rem; }
+.docs .doc-msg { margin-block-start: var(--s-1); font-size: var(--step--1); color: var(--asphalt-muted); max-inline-size: 40ch; overflow-wrap: anywhere; }
+.docs td { vertical-align: top; }
+.docs .acts { display: flex; gap: var(--s-2); justify-content: end; }

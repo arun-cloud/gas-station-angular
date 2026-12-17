@@ -23,6 +23,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
+    /// <summary>Extra settings for one test class; set before the first request.</summary>
+    public Dictionary<string, string?> Settings { get; } = new();
+    /// <summary>Service replacements for one test class (for example a fake ZATCA gateway); set before the first request.</summary>
+    public Action<IServiceCollection>? OverrideServices { get; set; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -35,6 +40,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Seed:AdminPassword", AdminPassword);
         builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.UseSetting("Database:SeedOnStartup", "false");
+        foreach (var (key, value) in Settings) builder.UseSetting(key, value);
 
         builder.ConfigureServices(services =>
         {
@@ -43,6 +49,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             _connection.Open();
             services.AddDbContext<AppDbContext>((sp, o) =>
                 o.UseSqlite(_connection).AddInterceptors(sp.GetRequiredService<AuditableEntityInterceptor>(), sp.GetRequiredService<AuditTrailInterceptor>()));
+            OverrideServices?.Invoke(services);
         });
     }
 

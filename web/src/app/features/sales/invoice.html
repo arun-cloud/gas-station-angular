@@ -10,6 +10,13 @@
 
 <app-state-view [status]="sale.status()" [error]="sale.error()" (retry)="sale.reload()">
   @if (sale.value(); as s) {
+    @if (s.eInvoice; as e) {
+      <p class="einvoice-note" role="status">
+        <span [class]="'status ' + eStatusClass(e.status)">{{ eStatusKey(e.status) | t }}</span>
+        <span>{{ 'sales.eInvoiceCounter' | t: { n: e.icv } }}</span>
+        @if (e.creditNoteStatus; as cn) { <span>{{ 'sales.creditNote' | t }}: {{ eStatusKey(cn) | t }}</span> }
+      </p>
+    }
     @if (s.status === 'Voided') {
       <p class="alert void-note" role="status">
         {{ 'sales.voidedOn' | t }} <bdi class="num">{{ s.voidedAt | dt }}</bdi>. {{ s.voidReason }}
@@ -70,7 +77,11 @@
         }
       </dl>
 
-      <div class="qr"><app-qr-code [value]="s.qrCode" [label]="'receipt.qr' | t" /></div>
+      @if (printedQr(s); as qr) {
+        <div class="qr"><app-qr-code [value]="qr" [label]="'receipt.qr' | t" /></div>
+      } @else {
+        <p class="clearance-wait"><app-bi k="receipt.awaitingClearance" /></p>
+      }
       <p class="thanks"><app-bi k="receipt.thanks" /></p>
     </article>
 

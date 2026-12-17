@@ -1,7 +1,7 @@
 # Forecourt: gas station management
 
 Multi-branch gas station operations for Saudi Arabia: branches, pumps and tanks, sales, shifts, reconciliation,
-inventory, purchasing, reports and ZATCA monitoring. Arabic and English, right-to-left by default.
+inventory, purchasing, reports and ZATCA e-invoicing (phase 1 and phase 2 Fatoora reporting and clearance). Arabic and English, right-to-left by default.
 
 | Part | Stack |
 |------|-------|
@@ -22,6 +22,7 @@ Open http://localhost:8080 and sign in with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PAS
 The API applies migrations and seeds the company, a `MAIN` branch and the system lists on start.
 In Production the API refuses to start with a short or example `JWT_KEY` or an empty connection string.
 Deploying, backups, key rotation and health checks: [docs/OPERATIONS.md](docs/OPERATIONS.md).
+ZATCA phase 2 setup and onboarding: [docs/ZATCA-PHASE-2.md](docs/ZATCA-PHASE-2.md).
 
 ## Run it for development
 
@@ -80,6 +81,7 @@ docs/
   DESIGN.md      visual design system and why
   DECISIONS.md   defaults chosen during the build
   OPERATIONS.md  deploy, update, back up, restore, monitor
+  ZATCA-PHASE-2.md  Fatoora settings, secrets, onboarding, renewal
   phases/        one write-up per build phase
 ```
 

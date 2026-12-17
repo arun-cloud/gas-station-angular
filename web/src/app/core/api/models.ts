@@ -57,6 +57,10 @@ export interface Branch {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Saudi national address parts used on ZATCA phase 2 invoices. */
+  buildingNumber: string | null;
+  district: string | null;
+  postalCode: string | null;
 }
 
 export interface SaveBranch {
@@ -66,6 +70,9 @@ export interface SaveBranch {
   address: string | null;
   city: string | null;
   phone: string | null;
+  buildingNumber: string | null;
+  district: string | null;
+  postalCode: string | null;
 }
 
 export interface Company {
@@ -255,6 +262,16 @@ export interface CreateSale {
   payments: SalePaymentRequest[];
   customerName: string | null;
   customerVatNumber: string | null;
+  customerAddress: BuyerAddress | null;
+}
+
+/** Buyer national address on a tax invoice; required once ZATCA phase 2 is on for the branch. */
+export interface BuyerAddress {
+  street: string | null;
+  buildingNumber: string | null;
+  district: string | null;
+  city: string | null;
+  postalCode: string | null;
 }
 
 export interface SaleLine {
@@ -310,7 +327,20 @@ export interface Sale {
   lines: SaleLine[];
   payments: SalePayment[];
   seller: Seller;
+  /** Phase 1 QR (five fields). Replaced on the printed invoice by eInvoice.qrCode when phase 2 signed the sale. */
   qrCode: string;
+  customerAddress: BuyerAddress | null;
+  eInvoice: SaleEInvoice | null;
+}
+
+export interface SaleEInvoice {
+  documentId: string;
+  status: ZatcaDocumentStatus;
+  icv: number;
+  uuid: string;
+  qrCode: string | null;
+  creditNoteId: string | null;
+  creditNoteStatus: ZatcaDocumentStatus | null;
 }
 
 export interface SaleListItem {
@@ -745,10 +775,41 @@ export interface BranchOverview {
 
 export type ZatcaCheckStatus = 'Pass' | 'Info' | 'Warning' | 'Fail';
 export type ZatcaCheckCode =
-  | 'sellerVat' | 'sellerArabicName' | 'sellerAddress' | 'sellerCr' | 'sequence' | 'chain' | 'unchained' | 'totals' | 'buyerVat' | 'voidReason';
+  | 'sellerVat' | 'sellerArabicName' | 'sellerAddress' | 'sellerCr' | 'sequence' | 'chain' | 'unchained' | 'totals' | 'buyerVat' | 'voidReason'
+  | 'nationalAddress' | 'onboarding' | 'notSigned' | 'pending' | 'rejected' | 'warnings';
 export interface ZatcaIssue { invoiceId: string | null; invoiceNumber: string | null; detail: string | null }
 export interface ZatcaCheck { code: ZatcaCheckCode; status: ZatcaCheckStatus; count: number; examples: ZatcaIssue[] }
 export interface ZatcaCompliance {
   from: string; to: string; invoices: number; simplified: number; standard: number; voided: number; chained: number;
   seller: ZatcaCheck[]; invoiceChecks: ZatcaCheck[]; phase2Enabled: boolean; environment: string;
+  phase2: ZatcaPhase2Summary | null;
+}
+
+// ---------- ZATCA phase 2 (Fatoora) ----------
+
+export type ZatcaDeviceStatus = 'CsrCreated' | 'ComplianceIssued' | 'CompliancePassed' | 'Active' | 'Retired';
+export type ZatcaDocumentStatus = 'Pending' | 'Reported' | 'Cleared' | 'AcceptedWithWarnings' | 'Rejected';
+export type ZatcaDocumentType = 'Invoice' | 'CreditNote';
+/** What blocks onboarding a branch. */
+export type ZatcaMissing = 'sellerVat' | 'sellerCr' | 'sellerArabicName' | 'street' | 'city' | 'buildingNumber' | 'district' | 'postalCode';
+
+export interface ZatcaPhase2Summary {
+  deviceStatus: ZatcaDeviceStatus | 'None'; certificateExpiresAt: string | null;
+  documents: number; reported: number; cleared: number; warnings: number; pending: number; rejected: number;
+}
+export interface ZatcaDevice {
+  id: string; environment: string; status: ZatcaDeviceStatus; commonName: string; serialNumber: string; invoiceTypes: string;
+  createdAt: string; activatedAt: string | null; certificateExpiresAt: string | null; lastIcv: number; lastError: string | null;
+}
+export interface ZatcaBranchUnit {
+  branchId: string; branchCode: string; branchName: string; branchNameAr: string | null; device: ZatcaDevice | null; missing: ZatcaMissing[];
+}
+export interface ZatcaSetup {
+  phase2Enabled: boolean; environment: string; environmentValid: boolean; keyConfigured: boolean; invoiceTypes: string; branches: ZatcaBranchUnit[];
+}
+export interface ZatcaMessage { type: 'ERROR' | 'WARNING' | string; code: string; message: string }
+export interface ZatcaDocument {
+  id: string; saleInvoiceId: string; number: string; type: ZatcaDocumentType; kind: InvoiceKind; icv: number; uuid: string;
+  status: ZatcaDocumentStatus; attempts: number; createdAt: string; lastAttemptAt: string | null; nextAttemptAt: string | null;
+  completedAt: string | null; lastHttpStatus: number | null; messages: ZatcaMessage[];
 }

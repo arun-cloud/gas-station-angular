@@ -47,6 +47,7 @@ services:
       Notifications__ScanMinutes: ${NOTIFICATIONS_SCAN_MINUTES:-5}
       Zatca__Phase2Enabled: ${ZATCA_PHASE2_ENABLED:-false}
       Zatca__Environment: ${ZATCA_ENVIRONMENT:-None}
+      Zatca__KeyEncryptionKey: ${ZATCA_KEY_ENCRYPTION_KEY:-}
     ports:
       - "${API_PORT:-5277}:8080"
     healthcheck:

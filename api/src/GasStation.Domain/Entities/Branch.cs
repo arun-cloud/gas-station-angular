@@ -13,6 +13,12 @@ public class Branch : AuditableEntity
     public string? NameAr { get; set; }
     public string? Address { get; set; }
     public string? City { get; set; }
+    /// <summary>National address building number (4 digits); ZATCA needs it on phase 2 invoices.</summary>
+    public string? BuildingNumber { get; set; }
+    /// <summary>National address district (city subdivision).</summary>
+    public string? District { get; set; }
+    /// <summary>National address postal code (5 digits).</summary>
+    public string? PostalCode { get; set; }
     public string? Phone { get; set; }
     public bool IsActive { get; set; } = true;
 
