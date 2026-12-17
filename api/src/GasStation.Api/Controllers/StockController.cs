@@ -12,6 +12,10 @@ namespace GasStation.Api.Controllers;
 [Authorize]
 public sealed class StockController(IStockService stock) : ControllerBase
 {
+    /// <summary>Days until each tank reaches its reorder level, from the last four weeks of sales.</summary>
+    [HttpGet("outlook")]
+    public Task<IReadOnlyList<TankOutlookDto>> Outlook([FromQuery] Guid branchId, CancellationToken ct) => stock.OutlookAsync(branchId, ct);
+
     [HttpGet("dips")]
     public Task<PagedResult<TankDipDto>> Dips([FromQuery] StockQuery query, CancellationToken ct) => stock.ListDipsAsync(query, ct);
 

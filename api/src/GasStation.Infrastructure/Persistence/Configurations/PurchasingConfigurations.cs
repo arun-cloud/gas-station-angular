@@ -69,7 +69,7 @@ public sealed class SupplierInvoiceConfiguration : IEntityTypeConfiguration<Supp
         b.HasOne(x => x.Supplier).WithMany().HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.PurchaseOrder).WithMany().HasForeignKey(x => x.PurchaseOrderId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
-        b.HasMany(x => x.Payments).WithOne(x => x.SupplierInvoice).HasForeignKey(x => x.SupplierInvoiceId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Allocations).WithOne(x => x.SupplierInvoice).HasForeignKey(x => x.SupplierInvoiceId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -83,8 +83,20 @@ public sealed class SupplierPaymentConfiguration : IEntityTypeConfiguration<Supp
         b.Property(x => x.Method).HasMaxLength(30);
         b.Property(x => x.Reference).HasMaxLength(50);
         b.Property(x => x.Note).HasMaxLength(300);
-        b.HasOne<Supplier>().WithMany().HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Supplier).WithMany().HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.BankAccount).WithMany().HasForeignKey(x => x.BankAccountId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Allocations).WithOne(x => x.SupplierPayment).HasForeignKey(x => x.SupplierPaymentId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class SupplierPaymentAllocationConfiguration : IEntityTypeConfiguration<SupplierPaymentAllocation>
+{
+    public void Configure(EntityTypeBuilder<SupplierPaymentAllocation> b)
+    {
+        b.HasIndex(x => new { x.SupplierPaymentId, x.SupplierInvoiceId }).IsUnique();
+        b.HasIndex(x => x.SupplierInvoiceId);
+        b.Property(x => x.Amount).HasPrecision(18, 2);
     }
 }
 
@@ -104,5 +116,6 @@ public sealed class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
         b.Property(x => x.VatAmount).HasPrecision(18, 2);
         b.Property(x => x.Total).HasPrecision(18, 2);
         b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<BankAccount>().WithMany().HasForeignKey(x => x.BankAccountId).OnDelete(DeleteBehavior.Restrict);
     }
 }

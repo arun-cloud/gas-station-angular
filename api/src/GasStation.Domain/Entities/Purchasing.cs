@@ -86,29 +86,50 @@ public class SupplierInvoice : AuditableEntity, IBranchScoped
     public SupplierInvoiceStatus Status { get; set; }
     public string? Notes { get; set; }
     public string? CancelReason { get; set; }
-    public List<SupplierPayment> Payments { get; set; } = [];
+    /// <summary>The parts of supplier payments that settle this bill.</summary>
+    public List<SupplierPaymentAllocation> Allocations { get; set; } = [];
 }
 
-/// <summary>Money paid to a supplier against one invoice. Cash payments leave the branch safe.</summary>
+/// <summary>
+/// Money paid to a supplier by one branch. It settles one or more of that supplier's bills, which may belong to other
+/// branches; a bill of another branch makes that branch owe the paying branch (an automatic branch transfer).
+/// Cash comes out of the paying branch's safe, any other method out of one of its bank accounts.
+/// </summary>
 public class SupplierPayment : AuditableEntity, IBranchScoped
 {
+    /// <summary>The branch whose money paid the supplier.</summary>
     public Guid BranchId { get; set; }
     public Guid SupplierId { get; set; }
-    public Guid SupplierInvoiceId { get; set; }
-    public SupplierInvoice? SupplierInvoice { get; set; }
+    public Supplier? Supplier { get; set; }
     public DateTime PaidAt { get; set; }
+    /// <summary>The whole payment; always the sum of its allocations.</summary>
     public decimal Amount { get; set; }
     /// <summary>A PAYMENT_METHOD reference code, e.g. BANK_TRANSFER or CASH.</summary>
     public required string Method { get; set; }
+    /// <summary>The bank account the money left, for every method but cash.</summary>
+    public Guid? BankAccountId { get; set; }
+    public BankAccount? BankAccount { get; set; }
     public string? Reference { get; set; }
     public string? Note { get; set; }
+    public List<SupplierPaymentAllocation> Allocations { get; set; } = [];
+}
+
+/// <summary>The part of a supplier payment that settles one bill.</summary>
+public class SupplierPaymentAllocation
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid SupplierPaymentId { get; set; }
+    public SupplierPayment? SupplierPayment { get; set; }
+    public Guid SupplierInvoiceId { get; set; }
+    public SupplierInvoice? SupplierInvoice { get; set; }
+    public decimal Amount { get; set; }
 }
 
 public enum ExpensePaidFrom
 {
     /// <summary>Cash taken from the branch safe; recorded in the safe ledger.</summary>
     Safe = 0,
-    /// <summary>Paid by bank transfer or company card; no cash moves at the branch.</summary>
+    /// <summary>Paid by bank transfer or company card from one of the branch's bank accounts; recorded in the bank book.</summary>
     Bank = 1,
 }
 
@@ -126,6 +147,8 @@ public class Expense : AuditableEntity, IBranchScoped
     public decimal VatAmount { get; set; }
     public decimal Total { get; set; }
     public ExpensePaidFrom PaidFrom { get; set; }
+    /// <summary>The bank account that paid, when PaidFrom is Bank.</summary>
+    public Guid? BankAccountId { get; set; }
     /// <summary>Receipt or transfer number.</summary>
     public string? Reference { get; set; }
     public bool IsVoided { get; set; }

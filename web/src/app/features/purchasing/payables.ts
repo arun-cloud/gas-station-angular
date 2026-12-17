@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toObservable } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { of, switchMap } from 'rxjs';
 import { SupplierInvoice } from '../../core/api/models';
 import { FORMAT_PIPES } from '../../core/format/format';
@@ -19,14 +20,15 @@ import { ToastService } from '../../shared/ui/toast';
 import { vatOn } from './order-math';
 import { PurchasingApi } from './purchasing-api';
 import { SheetState } from './sheet-state';
+import { PaySupplier } from '../treasury/pay-supplier';
 
 type View = 'open' | 'overdue' | 'paid' | 'all';
-type Editing = { kind: 'invoice' } | { kind: 'pay'; invoice: SupplierInvoice } | { kind: 'cancel'; invoice: SupplierInvoice } | null;
+type Editing = { kind: 'invoice' } | { kind: 'cancel'; invoice: SupplierInvoice } | null;
 
 /** What the branch owes suppliers: bills by due date, payments against them, and new bills. */
 @Component({
   selector: 'app-payables',
-  imports: [ReactiveFormsModule, TranslatePipe, EnumLabelPipe, PageHeader, StateView, Sheet, FieldError, BranchRequired, ...FORMAT_PIPES],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, EnumLabelPipe, PageHeader, StateView, Sheet, FieldError, BranchRequired, PaySupplier, ...FORMAT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './payables.html',
   styleUrl: './purchasing.scss',
@@ -52,10 +54,11 @@ export class PayablesPage {
   );
   protected readonly empty = computed(() => this.payables.status() === 'ready' && !this.payables.value()?.invoices.items.length);
   protected readonly suppliers = loadable(() => this.api.suppliers({ active: true }));
-  protected readonly methods = loadable(() => this.api.paymentMethods());
 
   protected readonly editing = signal<Editing>(null);
-  /** The invoice being paid or cancelled. */
+  /** The pay-supplier sheet: open, with the supplier and bill it starts from. */
+  protected readonly paying = signal<{ supplierId: string | null; billId: string | null } | null>(null);
+  /** The invoice being cancelled. */
   protected readonly target = computed(() => {
     const e = this.editing();
     return e && e.kind !== 'invoice' ? e.invoice : null;
@@ -71,13 +74,6 @@ export class PayablesPage {
     netAmount: [null as number | null, [Validators.required, Validators.min(0.01)]],
     vatAmount: [null as number | null, [Validators.required, Validators.min(0)]],
     notes: ['', Validators.maxLength(500)],
-  });
-  protected readonly payForm = this.fb.group({
-    amount: [0, [Validators.required, Validators.min(0.01)]],
-    method: ['BANK_TRANSFER', Validators.required],
-    paidAt: [''],
-    reference: ['', Validators.maxLength(50)],
-    note: ['', Validators.maxLength(300)],
   });
   protected readonly cancelForm = this.fb.group({ reason: ['', [Validators.required, Validators.maxLength(300)]] });
 
@@ -124,11 +120,6 @@ export class PayablesPage {
     }
   }
 
-  protected methodName(code: string): string {
-    const m = (this.methods.value() ?? []).find((x) => x.code === code);
-    return m ? this.i18n.localName(m) : code;
-  }
-
   private today(): string {
     const s = this.session.settings();
     return s ? businessDayOf(new Date(), s.timeZone, s.businessDayCutoff) : new Date().toISOString().slice(0, 10);
@@ -140,10 +131,14 @@ export class PayablesPage {
     this.editing.set({ kind: 'invoice' });
   }
 
-  protected openPay(invoice: SupplierInvoice): void {
-    this.payForm.reset({ amount: invoice.balance, method: 'BANK_TRANSFER' });
-    this.sheet.reset();
-    this.editing.set({ kind: 'pay', invoice });
+  protected openPay(invoice: SupplierInvoice | null): void {
+    this.paying.set({ supplierId: invoice?.supplierId ?? null, billId: invoice?.id ?? null });
+  }
+
+  protected paid(): void {
+    this.paying.set(null);
+    this.toast.show(this.i18n.t('ap.paid'));
+    this.payables.reload();
   }
 
   protected openCancel(invoice: SupplierInvoice): void {
@@ -163,21 +158,12 @@ export class PayablesPage {
     }), () => this.done('ap.recorded'));
   }
 
-  protected pay(invoice: SupplierInvoice): void {
-    if (!readyToSubmit(this.payForm)) return;
-    const v = this.payForm.getRawValue();
-    this.sheet.run(this.api.pay(invoice.id, {
-      amount: Number(v.amount), method: v.method, paidAt: v.paidAt ? new Date(v.paidAt).toISOString() : null,
-      reference: nullIfEmpty(v.reference), note: nullIfEmpty(v.note),
-    }), () => this.done('ap.paid'));
-  }
-
   protected cancel(invoice: SupplierInvoice): void {
     if (!readyToSubmit(this.cancelForm)) return;
     this.sheet.run(this.api.cancelInvoice(invoice.id, this.cancelForm.getRawValue().reason.trim()), () => this.done('ap.cancelled'));
   }
 
-  private done(key: 'ap.recorded' | 'ap.paid' | 'ap.cancelled'): void {
+  private done(key: 'ap.recorded' | 'ap.cancelled'): void {
     this.editing.set(null);
     this.toast.show(this.i18n.t(key));
     this.payables.reload();

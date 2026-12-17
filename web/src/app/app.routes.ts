@@ -33,6 +33,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/purchasing/suppliers').then((m) => m.SuppliersPage),
       },
       {
+        path: 'suppliers/:id',
+        canActivate: [roleGuard('Admin', 'Manager')],
+        loadComponent: () => import('./features/treasury/supplier-statement').then((m) => m.SupplierStatementPage),
+      },
+      {
+        path: 'bank',
+        canActivate: [roleGuard('Admin', 'Manager')],
+        loadComponent: () => import('./features/treasury/bank').then((m) => m.BankPage),
+      },
+      {
+        path: 'money',
+        canActivate: [roleGuard('Admin', 'Manager')],
+        loadComponent: () => import('./features/treasury/money').then((m) => m.MoneyPage),
+      },
+      {
         path: 'purchases',
         canActivate: [roleGuard('Admin', 'Manager')],
         loadComponent: () => import('./features/purchasing/purchases').then((m) => m.PurchasesPage),

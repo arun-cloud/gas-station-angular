@@ -30,7 +30,7 @@
         @for (s of suppliers.value()?.items; track s.id) {
           <tr>
             <td><span class="code num">{{ s.code }}</span></td>
-            <td>{{ i18n.localName(s) }}</td>
+            <td><a [routerLink]="['/suppliers', s.id]">{{ i18n.localName(s) }}</a></td>
             <td class="num">{{ s.vatNumber ?? '' }}</td>
             <td>{{ s.contactName ?? '' }} @if (s.phone) { <bdi class="num muted" dir="ltr">{{ s.phone }}</bdi> }</td>
             <td class="end num">{{ 'sup.days' | t: { n: s.paymentTermsDays } }}</td>

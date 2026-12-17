@@ -69,6 +69,125 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                     b.ToTable("AuditLogs");
                 });
 
+            modelBuilder.Entity("GasStation.Domain.Entities.BankAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("AccountNumber")
+                        .HasMaxLength(34)
+                        .HasColumnType("nvarchar(34)");
+
+                    b.Property<string>("BankName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId", "AccountName")
+                        .IsUnique();
+
+                    b.ToTable("BankAccounts");
+                });
+
+            modelBuilder.Entity("GasStation.Domain.Entities.BankEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("BankAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchTransferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CashMovementId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ExpenseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("SupplierPaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("BranchTransferId");
+
+                    b.HasIndex("CashMovementId");
+
+                    b.HasIndex("ExpenseId");
+
+                    b.HasIndex("SupplierPaymentId");
+
+                    b.HasIndex("BankAccountId", "OccurredAt");
+
+                    b.ToTable("BankEntries");
+                });
+
             modelBuilder.Entity("GasStation.Domain.Entities.Branch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -139,6 +258,99 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                     b.HasIndex("CompanyId", "IsActive");
 
                     b.ToTable("Branches");
+                });
+
+            modelBuilder.Entity("GasStation.Domain.Entities.BranchTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("FromBankAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FromBranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid?>("SupplierPaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ToBankAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ToBranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromBankAccountId");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("SupplierPaymentId");
+
+                    b.HasIndex("ToBankAccountId");
+
+                    b.HasIndex("ToBranchId");
+
+                    b.HasIndex("FromBranchId", "ToBranchId");
+
+                    b.HasIndex("Status", "OccurredAt");
+
+                    b.ToTable("BranchTransfers");
                 });
 
             modelBuilder.Entity("GasStation.Domain.Entities.CalibrationRecord", b =>
@@ -225,6 +437,9 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("BranchTransferId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -257,6 +472,8 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BranchTransferId");
 
                     b.HasIndex("BranchId", "OccurredAt");
 
@@ -525,6 +742,9 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("BankAccountId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
@@ -586,6 +806,8 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(300)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BankAccountId");
 
                     b.HasIndex("BranchId", "CategoryCode");
 
@@ -1740,6 +1962,9 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<Guid?>("BankAccountId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1768,9 +1993,6 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("SupplierId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("SupplierInvoiceId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -1779,13 +2001,39 @@ namespace GasStation.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SupplierId");
+                    b.HasIndex("BankAccountId");
 
-                    b.HasIndex("SupplierInvoiceId");
+                    b.HasIndex("SupplierId");
 
                     b.HasIndex("BranchId", "PaidAt");
 
                     b.ToTable("SupplierPayments");
+                });
+
+            modelBuilder.Entity("GasStation.Domain.Entities.SupplierPaymentAllocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("SupplierInvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SupplierPaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SupplierInvoiceId");
+
+                    b.HasIndex("SupplierPaymentId", "SupplierInvoiceId")
+                        .IsUnique();
+
+                    b.ToTable("SupplierPaymentAllocations");
                 });
 
             modelBuilder.Entity("GasStation.Domain.Entities.Tank", b =>
@@ -2383,6 +2631,52 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("GasStation.Domain.Entities.BankAccount", b =>
+                {
+                    b.HasOne("GasStation.Domain.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GasStation.Domain.Entities.BankEntry", b =>
+                {
+                    b.HasOne("GasStation.Domain.Entities.BankAccount", "BankAccount")
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GasStation.Domain.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GasStation.Domain.Entities.BranchTransfer", null)
+                        .WithMany()
+                        .HasForeignKey("BranchTransferId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GasStation.Domain.Entities.CashMovement", null)
+                        .WithMany()
+                        .HasForeignKey("CashMovementId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GasStation.Domain.Entities.Expense", null)
+                        .WithMany()
+                        .HasForeignKey("ExpenseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GasStation.Domain.Entities.SupplierPayment", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("BankAccount");
+                });
+
             modelBuilder.Entity("GasStation.Domain.Entities.Branch", b =>
                 {
                     b.HasOne("GasStation.Domain.Entities.Company", "Company")
@@ -2392,6 +2686,40 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("GasStation.Domain.Entities.BranchTransfer", b =>
+                {
+                    b.HasOne("GasStation.Domain.Entities.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("FromBankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GasStation.Domain.Entities.Branch", "FromBranch")
+                        .WithMany()
+                        .HasForeignKey("FromBranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GasStation.Domain.Entities.SupplierPayment", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GasStation.Domain.Entities.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ToBankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GasStation.Domain.Entities.Branch", "ToBranch")
+                        .WithMany()
+                        .HasForeignKey("ToBranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FromBranch");
+
+                    b.Navigation("ToBranch");
                 });
 
             modelBuilder.Entity("GasStation.Domain.Entities.CalibrationRecord", b =>
@@ -2412,6 +2740,11 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("GasStation.Domain.Entities.BranchTransfer", null)
+                        .WithMany()
+                        .HasForeignKey("BranchTransferId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("GasStation.Domain.Entities.Shift", null)
                         .WithMany()
@@ -2452,6 +2785,11 @@ namespace GasStation.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("GasStation.Domain.Entities.Expense", b =>
                 {
+                    b.HasOne("GasStation.Domain.Entities.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("GasStation.Domain.Entities.Branch", null)
                         .WithMany()
                         .HasForeignKey("BranchId")
@@ -2738,25 +3076,45 @@ namespace GasStation.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("GasStation.Domain.Entities.SupplierPayment", b =>
                 {
+                    b.HasOne("GasStation.Domain.Entities.BankAccount", "BankAccount")
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("GasStation.Domain.Entities.Branch", null)
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("GasStation.Domain.Entities.Supplier", null)
+                    b.HasOne("GasStation.Domain.Entities.Supplier", "Supplier")
                         .WithMany()
                         .HasForeignKey("SupplierId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("BankAccount");
+
+                    b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("GasStation.Domain.Entities.SupplierPaymentAllocation", b =>
+                {
                     b.HasOne("GasStation.Domain.Entities.SupplierInvoice", "SupplierInvoice")
-                        .WithMany("Payments")
+                        .WithMany("Allocations")
                         .HasForeignKey("SupplierInvoiceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("GasStation.Domain.Entities.SupplierPayment", "SupplierPayment")
+                        .WithMany("Allocations")
+                        .HasForeignKey("SupplierPaymentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("SupplierInvoice");
+
+                    b.Navigation("SupplierPayment");
                 });
 
             modelBuilder.Entity("GasStation.Domain.Entities.Tank", b =>
@@ -2940,7 +3298,12 @@ namespace GasStation.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("GasStation.Domain.Entities.SupplierInvoice", b =>
                 {
-                    b.Navigation("Payments");
+                    b.Navigation("Allocations");
+                });
+
+            modelBuilder.Entity("GasStation.Domain.Entities.SupplierPayment", b =>
+                {
+                    b.Navigation("Allocations");
                 });
 #pragma warning restore 612, 618
         }

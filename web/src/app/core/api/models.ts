@@ -445,7 +445,9 @@ export interface ClosingReading {
   testLitres: number;
 }
 
-export type CashMovementKind = 'FloatIssued' | 'Drop' | 'ShiftHandover' | 'BankDeposit' | 'Adjustment' | 'SupplierPayment' | 'Expense';
+export type CashMovementKind =
+  | 'FloatIssued' | 'Drop' | 'ShiftHandover' | 'BankDeposit' | 'Adjustment' | 'SupplierPayment' | 'Expense' | 'TransferOut' | 'TransferIn'
+  | 'BankWithdrawal';
 
 export interface CashMovement {
   id: string;
@@ -662,6 +664,9 @@ export interface SupplierPayment {
   reference: string | null;
   note: string | null;
   by: string;
+  /** The whole payment; amount is the part that settled this bill. */
+  paymentTotal: number;
+  paidByBranchId: string;
 }
 
 export interface SupplierInvoice {
@@ -711,6 +716,7 @@ export interface Expense {
   voidReason: string | null;
   by: string;
   createdAt: string;
+  bankAccountId: string | null;
 }
 
 export interface Expenses {
@@ -720,6 +726,66 @@ export interface Expenses {
   vat: number;
   byCategory: { categoryCode: string; total: number }[];
   items: PagedResult<Expense>;
+}
+
+// ---------- Phase 10: bank book, supplier payments over several bills, branch transfers ----------
+
+export interface BranchRef { id: string; code: string; name: string; nameAr: string | null }
+
+export interface BankAccount {
+  id: string; branchId: string; bankName: string; accountName: string; accountNumber: string | null; isActive: boolean; balance: number;
+}
+
+export type BankEntryKind =
+  | 'OpeningBalance' | 'Deposit' | 'SupplierPayment' | 'Expense' | 'TransferOut' | 'TransferIn' | 'CardSettlement' | 'Withdrawal'
+  | 'BankCharge' | 'OtherIn' | 'OtherOut' | 'Reversal';
+
+export interface BankEntry {
+  id: string; kind: BankEntryKind; amount: number; occurredAt: string; reference: string | null; note: string | null; by: string;
+  supplierPaymentId: string | null; expenseId: string | null; branchTransferId: string | null;
+}
+
+export interface BankBook { account: BankAccount; inThisMonth: number; outThisMonth: number; entries: PagedResult<BankEntry> }
+
+export interface PaymentAllocation { invoiceId: string; invoiceNumber: string; branchId: string; branchCode: string; amount: number }
+
+export interface SupplierPaymentDetail {
+  id: string; branchId: string; branchCode: string; supplierId: string; supplierName: string; paidAt: string; amount: number; method: string;
+  bankAccount: string | null; reference: string | null; note: string | null; by: string; allocations: PaymentAllocation[];
+  transferNumbers: string[];
+}
+
+export interface OpenBill {
+  id: string; branchId: string; branchCode: string; branchName: string; branchNameAr: string | null; invoiceNumber: string;
+  invoiceDate: string; dueDate: string; total: number; paidAmount: number; balance: number; isOverdue: boolean;
+}
+
+export interface SupplierBranchBalance {
+  branchId: string; branchCode: string; branchName: string; branchNameAr: string | null; outstanding: number; overdue: number; openBills: number;
+}
+
+export interface SupplierStatement {
+  supplier: Supplier; branches: SupplierBranchBalance[]; openBills: OpenBill[]; payments: SupplierPaymentDetail[];
+}
+
+export type BranchTransferKind = 'Money' | 'BillPayment';
+export type BranchTransferStatus = 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
+
+export interface BranchTransfer {
+  id: string; number: string; kind: BranchTransferKind; status: BranchTransferStatus; from: BranchRef; to: BranchRef; amount: number;
+  occurredAt: string; fromAccount: string | null; toAccount: string | null; supplierPaymentId: string | null; reference: string | null;
+  note: string | null; by: string; createdAt: string; decidedBy: string | null; decidedAt: string | null; rejectReason: string | null;
+  canDecide: boolean; canCancel: boolean;
+}
+
+export interface BranchDebt { debtor: BranchRef; creditor: BranchRef; amount: number }
+export interface BranchPosition { branch: BranchRef; cash: number; bank: number; owedToBranch: number; owedByBranch: number; pendingTransfers: number }
+export interface MoneyPosition { branches: BranchPosition[]; totalCash: number; totalBank: number; debts: BranchDebt[]; pendingApprovals: number }
+export interface TransferDestination { branch: BranchRef; bankAccounts: { id: string; bankName: string; accountName: string }[] }
+
+export interface TankOutlook {
+  tankId: string; tankNumber: number; currentLevel: number; minLevel: number; averageDailyLitres: number; daysOfHistory: number;
+  enoughHistory: boolean; daysToReorder: number | null; daysToEmpty: number | null; reorderBy: string | null;
 }
 
 // ---------- Phase 7: audit log, alerts, reports, dashboard ----------

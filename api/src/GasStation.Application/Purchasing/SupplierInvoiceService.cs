@@ -7,11 +7,10 @@ using Microsoft.EntityFrameworkCore;
 namespace GasStation.Application.Purchasing;
 
 /// <summary>Accounts payable: supplier bills per branch, and the payments that settle them.</summary>
-public sealed class SupplierInvoiceService(IAppDbContext db, IBranchAccessService access, IUserDirectory users, TimeProvider clock)
+public sealed class SupplierInvoiceService(
+    IAppDbContext db, IBranchAccessService access, IUserDirectory users, ISupplierPaymentService payments, TimeProvider clock)
     : ISupplierInvoiceService
 {
-    private const string PaymentCategory = "PAYMENT_METHOD";
-
     public async Task<PayablesDto> ListAsync(SupplierInvoiceQuery q, CancellationToken ct = default)
     {
         await access.EnsureAccessAsync(q.BranchId, ct);
@@ -82,47 +81,18 @@ public sealed class SupplierInvoiceService(IAppDbContext db, IBranchAccessServic
         return await GetAsync(inv.Id, ct);
     }
 
+    /// <summary>Pays one bill from its own branch: a supplier payment with a single allocation.</summary>
     public async Task<SupplierInvoiceDto> PayAsync(Guid id, PaySupplierInvoiceRequest r, CancellationToken ct = default)
     {
-        var inv = await db.SupplierInvoices.Include(i => i.Supplier).FirstOrDefaultAsync(i => i.Id == id, ct)
+        var inv = await db.SupplierInvoices.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id, ct)
             ?? throw new NotFoundException("Supplier invoice", id);
         await access.EnsureAccessAsync(inv.BranchId, ct);
         if (inv.Status is SupplierInvoiceStatus.Paid or SupplierInvoiceStatus.Cancelled)
             throw new BusinessRuleException("This invoice is already settled.");
-        var amount = Vat.Money(r.Amount);
         var balance = inv.Total - inv.PaidAmount;
-        if (amount > balance) throw new BusinessRuleException($"The invoice has {balance:0.00} left to pay; a payment cannot be larger.");
-
-        var method = r.Method.Trim().ToUpperInvariant();
-        var known = await db.ReferenceDataValues.AsNoTracking()
-            .AnyAsync(v => v.IsActive && v.Category!.Code == PaymentCategory && v.Code == method, ct);
-        if (!known) throw new BusinessRuleException($"Payment method '{method}' is not in the payment methods list.");
-
-        var now = clock.GetUtcNow().UtcDateTime;
-        var at = r.PaidAt?.ToUniversalTime() ?? now;
-        if (at > now.AddMinutes(5)) throw new BusinessRuleException("A payment cannot be dated in the future.");
-
-        if (method == PaymentMethods.Cash)
-        {
-            var safe = (await db.CashMovements.AsNoTracking().Where(m => m.BranchId == inv.BranchId).Select(m => m.Amount).ToListAsync(ct)).Sum();
-            if (amount > safe) throw new BusinessRuleException($"The safe holds {safe:0.00}; pay the rest by another method.");
-            db.CashMovements.Add(new CashMovement
-            {
-                BranchId = inv.BranchId, Kind = CashMovementKind.SupplierPayment, Amount = -amount, OccurredAt = at,
-                Reference = inv.InvoiceNumber, Note = inv.Supplier!.Name,
-            });
-        }
-
-        // Added through the set: the client-generated key would otherwise make EF treat it as an existing row.
-        db.SupplierPayments.Add(new SupplierPayment
-        {
-            SupplierInvoiceId = inv.Id, BranchId = inv.BranchId, SupplierId = inv.SupplierId, PaidAt = at, Amount = amount, Method = method,
-            Reference = string.IsNullOrWhiteSpace(r.Reference) ? null : r.Reference.Trim(),
-            Note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim(),
-        });
-        inv.PaidAmount += amount;
-        inv.Status = inv.PaidAmount >= inv.Total ? SupplierInvoiceStatus.Paid : SupplierInvoiceStatus.PartiallyPaid;
-        await db.SaveChangesAsync(ct);
+        if (Vat.Money(r.Amount) > balance) throw new BusinessRuleException($"The invoice has {balance:0.00} left to pay; a payment cannot be larger.");
+        await payments.PayAsync(new PaySupplierRequest(inv.SupplierId, inv.BranchId, r.Method, r.BankAccountId, r.PaidAt, r.Reference, r.Note,
+            [new PaymentAllocationRequest(inv.Id, r.Amount)]), ct);
         return await GetAsync(inv.Id, ct);
     }
 
@@ -139,7 +109,7 @@ public sealed class SupplierInvoiceService(IAppDbContext db, IBranchAccessServic
     }
 
     private static IQueryable<SupplierInvoice> Includes(IQueryable<SupplierInvoice> q) =>
-        q.Include(i => i.Supplier).Include(i => i.PurchaseOrder).Include(i => i.Payments);
+        q.Include(i => i.Supplier).Include(i => i.PurchaseOrder).Include(i => i.Allocations).ThenInclude(a => a.SupplierPayment);
 
     private async Task<DateOnly> TodayAsync(CancellationToken ct)
     {
@@ -148,13 +118,14 @@ public sealed class SupplierInvoiceService(IAppDbContext db, IBranchAccessServic
     }
 
     private Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IEnumerable<SupplierInvoice> invoices, CancellationToken ct) =>
-        users.GetNamesAsync(invoices.SelectMany(i => i.Payments).Where(p => p.CreatedBy is not null).Select(p => p.CreatedBy!.Value), ct);
+        users.GetNamesAsync(invoices.SelectMany(i => i.Allocations).Select(a => a.SupplierPayment!.CreatedBy).OfType<Guid>(), ct);
 
     private static SupplierInvoiceDto Map(SupplierInvoice i, DateOnly today, IReadOnlyDictionary<Guid, string> names) => new(
         i.Id, i.BranchId, i.SupplierId, i.Supplier!.Name, i.PurchaseOrderId, i.PurchaseOrder?.Number, i.InvoiceNumber, i.InvoiceDate,
         i.DueDate, i.NetAmount, i.VatAmount, i.Total, i.PaidAmount, i.Total - i.PaidAmount, i.Status,
         i.Status is SupplierInvoiceStatus.Unpaid or SupplierInvoiceStatus.PartiallyPaid && i.DueDate < today,
         i.Notes, i.CancelReason,
-        i.Payments.OrderBy(p => p.PaidAt).Select(p => new SupplierPaymentDto(p.Id, p.PaidAt, p.Amount, p.Method, p.Reference, p.Note,
-            p.CreatedBy is { } by ? names.GetValueOrDefault(by, "—") : "—")).ToList());
+        i.Allocations.Select(a => (a.Amount, P: a.SupplierPayment!)).OrderBy(x => x.P.PaidAt).Select(x => new SupplierPaymentDto(
+            x.P.Id, x.P.PaidAt, x.Amount, x.P.Method, x.P.Reference, x.P.Note, x.P.CreatedBy is { } by ? names.GetValueOrDefault(by, "—") : "—",
+            x.P.Amount, x.P.BranchId)).ToList());
 }

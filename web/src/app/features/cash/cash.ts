@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ApiService, toProblem } from '../../core/api/api.service';
 import { CashMovement, CashMovementKind, Safe } from '../../core/api/models';
@@ -14,13 +15,16 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { Sheet } from '../../shared/ui/sheet';
 import { StateView } from '../../shared/ui/state-view';
 import { ToastService } from '../../shared/ui/toast';
+import { TreasuryApi } from '../treasury/treasury-api';
 
-const KINDS: readonly CashMovementKind[] = ['FloatIssued', 'Drop', 'ShiftHandover', 'BankDeposit', 'SupplierPayment', 'Expense', 'Adjustment'];
+const KINDS: readonly CashMovementKind[] = [
+  'FloatIssued', 'Drop', 'ShiftHandover', 'BankDeposit', 'BankWithdrawal', 'SupplierPayment', 'Expense', 'TransferIn', 'TransferOut', 'Adjustment',
+];
 
-/** Cash office: the branch safe balance, its ledger, bank deposits and corrections. */
+/** Cash office: the branch safe balance, its ledger, bank deposits into the bank book, and corrections. */
 @Component({
   selector: 'app-cash',
-  imports: [ReactiveFormsModule, TranslatePipe, EnumLabelPipe, PageHeader, StateView, Sheet, FieldError, BranchRequired, ...FORMAT_PIPES],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, EnumLabelPipe, PageHeader, StateView, Sheet, FieldError, BranchRequired, ...FORMAT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cash.html',
   styleUrl: './cash.scss',
@@ -38,6 +42,13 @@ export class CashOffice {
     () => (this.session.branch() ? { b: this.session.branch()!.id, k: this.kind(), p: this.page() } : null),
     (q) => this.api.get<Safe>('/api/cash/safe', { branchId: q.b, kind: q.k, page: q.p, pageSize: 25 }),
   );
+  private readonly treasury = inject(TreasuryApi);
+  /** Bank accounts a deposit can go into, loaded when the deposit sheet opens. */
+  protected readonly accounts = loadableFor(
+    () => (this.sheet() === 'deposit' ? this.session.branch()?.id ?? null : null),
+    (b) => this.treasury.accounts(b),
+  );
+  protected readonly activeAccounts = computed(() => (this.accounts.value() ?? []).filter((a) => a.isActive));
   protected readonly empty = computed(() => this.safe.status() === 'ready' && !this.safe.value()?.movements.items.length);
 
   protected readonly sheet = signal<'deposit' | 'adjust' | null>(null);
@@ -48,7 +59,7 @@ export class CashOffice {
   private readonly fb = inject(FormBuilder).nonNullable;
   protected readonly depositForm = this.fb.group({
     amount: [0, [Validators.required, Validators.min(0.01)]],
-    bankName: ['', [Validators.required, Validators.maxLength(100)]],
+    bankAccountId: ['', Validators.required],
     reference: ['', [Validators.required, Validators.maxLength(50)]],
     depositedAt: [''],
     note: ['', Validators.maxLength(300)],
@@ -77,7 +88,7 @@ export class CashOffice {
     if (!b || !readyToSubmit(this.depositForm)) return;
     const v = this.depositForm.getRawValue();
     this.submit(this.api.post<CashMovement>('/api/cash/deposits', {
-      branchId: b.id, amount: v.amount, bankName: v.bankName.trim(), reference: v.reference.trim(),
+      branchId: b.id, bankAccountId: v.bankAccountId, amount: v.amount, reference: v.reference.trim(),
       depositedAt: v.depositedAt ? new Date(v.depositedAt).toISOString() : null, note: nullIfEmpty(v.note),
     }), 'cash.depositSaved');
   }

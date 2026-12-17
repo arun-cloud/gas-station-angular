@@ -15,6 +15,20 @@
             <p class="book"><span class="num big" dir="ltr">{{ t.currentLevel | litres: 0 }}</span> <span class="unit">{{ 'stock.litresBook' | t }}</span></p>
             <p class="cap muted">{{ 'stock.ofCapacity' | t: { cap: (t.capacity | litres: 0) } }}</p>
             @if (t.isLow) { <p class="low-note">{{ 'stock.low' | t }}</p> }
+            @if (outlookFor(t); as o) {
+              @if (o.averageDailyLitres > 0) {
+                <p class="outlook" [class.soon]="(o.daysToReorder ?? 99) < 3">
+                  @if (!t.isLow && o.daysToReorder !== null) {
+                    <strong>{{ days(o.daysToReorder) === 0 ? ('stock.reorderToday' | t) : counted('stock.reorderIn', days(o.daysToReorder)!) }}</strong>
+                  }
+                  <span>{{ days(o.daysToEmpty) === 0 ? ('stock.emptyToday' | t) : counted('stock.emptyIn', days(o.daysToEmpty)!) }}</span>
+                  <span class="muted">{{ 'stock.pace' | t: { l: (o.averageDailyLitres | litres: 0) } }}</span>
+                  @if (!o.enoughHistory) { <span class="muted">{{ counted('stock.roughGuide', o.daysOfHistory) }}</span> }
+                </p>
+              } @else {
+                <p class="outlook muted">{{ 'stock.noPace' | t }}</p>
+              }
+            }
             <div class="actions">
               <button type="button" class="btn btn--quiet btn--small" (click)="openDip(t)">{{ 'stock.recordDip' | t }}<span class="visually-hidden"> {{ 'station.tank' | t: { n: t.number } }}</span></button>
               @if (auth.isManagerOrAdmin()) {

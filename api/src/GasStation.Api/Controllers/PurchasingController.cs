@@ -9,8 +9,12 @@ namespace GasStation.Api.Controllers;
 [ApiController]
 [Route("api/suppliers")]
 [Authorize(Policy = Policies.ManagerOrAdmin)]
-public sealed class SuppliersController(ISupplierService suppliers) : ControllerBase
+public sealed class SuppliersController(ISupplierService suppliers, ISupplierPaymentService payments) : ControllerBase
 {
+    /// <summary>What is owed to the supplier per branch, its open bills and its latest payments.</summary>
+    [HttpGet("{id:guid}/statement")]
+    public Task<SupplierStatementDto> Statement(Guid id, CancellationToken ct) => payments.StatementAsync(id, ct);
+
     [HttpGet]
     public Task<PagedResult<SupplierDto>> List([FromQuery] SupplierQuery query, CancellationToken ct) => suppliers.ListAsync(query, ct);
 
@@ -77,6 +81,23 @@ public sealed class SupplierInvoicesController(ISupplierInvoiceService invoices)
 
     [HttpPost("{id:guid}/cancel")]
     public Task<SupplierInvoiceDto> Cancel(Guid id, ReasonRequest request, CancellationToken ct) => invoices.CancelAsync(id, request, ct);
+}
+
+[ApiController]
+[Route("api/supplier-payments")]
+[Authorize(Policy = Policies.ManagerOrAdmin)]
+public sealed class SupplierPaymentsController(ISupplierPaymentService payments) : ControllerBase
+{
+    [HttpGet("{id:guid}")]
+    public Task<SupplierPaymentDetailDto> Get(Guid id, CancellationToken ct) => payments.GetAsync(id, ct);
+
+    /// <summary>One payment settling one or more bills of the supplier, in any branch the user can see.</summary>
+    [HttpPost]
+    public async Task<ActionResult<SupplierPaymentDetailDto>> Pay(PaySupplierRequest request, CancellationToken ct)
+    {
+        var p = await payments.PayAsync(request, ct);
+        return CreatedAtAction(nameof(Get), new { id = p.Id }, p);
+    }
 }
 
 [ApiController]

@@ -68,9 +68,14 @@ export class TranslatePipe implements PipeTransform {
 @Pipe({ name: 'enumLabel', pure: false })
 export class EnumLabelPipe implements PipeTransform {
   private readonly i18n = inject(I18nService);
-  transform(value: string | null | undefined, prefix: 'role' | 'status' | 'pumpStatus' | 'calResult' | 'calState' | 'invoiceKind' | 'invoiceStatus' | 'shiftStatus' | 'cashKind' | 'severity' | 'faultStatus' | 'poStatus' | 'apStatus' | 'paidFrom'): string {
+  transform(value: string | null | undefined, prefix: 'role' | 'status' | 'pumpStatus' | 'calResult' | 'calState' | 'invoiceKind' | 'invoiceStatus' | 'shiftStatus' | 'cashKind' | 'severity' | 'faultStatus' | 'poStatus' | 'apStatus' | 'paidFrom' | 'bankKind' | 'transferStatus' | 'transferKind'): string {
     if (!value) return '';
     const key = `${prefix}.${value}`;
     return key in en ? this.i18n.t(key as TranslationKey) : value;
   }
+}
+
+/** Form of a counted phrase: Arabic needs one, few (2 to 10) and many; English uses one and the plural for the rest. */
+export function countForm(n: number): 'one' | 'few' | 'many' {
+  return n === 1 ? 'one' : n >= 2 && n <= 10 ? 'few' : 'many';
 }

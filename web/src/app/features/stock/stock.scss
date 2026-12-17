@@ -39,3 +39,7 @@
 .tag { margin-inline-start: var(--s-2); font-size: var(--step--1); padding: 0 var(--s-2); border: 1px solid var(--kerb); border-radius: 2px; color: var(--asphalt-muted); }
 .pager { display: flex; align-items: center; justify-content: end; gap: var(--s-3); margin-block-start: var(--s-4); }
 @media (max-width: 40rem) { .pair { grid-template-columns: 1fr; } }
+
+/* Days left at the recent pace: the reorder day leads, the rest is quieter. */
+.outlook { display: grid; gap: 2px; font-size: var(--step--1); margin-block-start: var(--s-1);
+  strong { color: var(--asphalt); } &.soon strong { color: var(--halt); } }

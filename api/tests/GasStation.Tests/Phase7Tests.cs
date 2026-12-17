@@ -145,7 +145,7 @@ public sealed class Phase7Tests : ApiTestBase
         Assert.Equal(a.GrandTotal + b.GrandTotal, sales.ByPayment.Single(p => p.Method == "CASH").Amount);
 
         await Read<ExpenseDto>(await _admin.PostAsJsonAsync("/api/expenses",
-            new CreateExpenseRequest(_branch, "UTILITIES", day, "Power", null, 115m, 15m, ExpensePaidFrom.Bank, null), Json.Options));
+            new CreateExpenseRequest(_branch, "UTILITIES", day, "Power", null, 115m, 15m, ExpensePaidFrom.Bank, null, await CreateBankAccountAsync(_admin, _branch)), Json.Options));
         var margin = await _admin.GetFromJsonAsync<MarginReportDto>($"/api/reports/margin?branchId={_branch}&from={day:yyyy-MM-dd}&to={day:yyyy-MM-dd}", Json.Options);
         var fuel = margin!.Fuels.Single();
         Assert.Equal(1.80m, fuel.UnitCost);

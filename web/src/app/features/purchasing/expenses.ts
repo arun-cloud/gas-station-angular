@@ -15,6 +15,7 @@ import { StateView } from '../../shared/ui/state-view';
 import { ToastService } from '../../shared/ui/toast';
 import { PurchasingApi } from './purchasing-api';
 import { SheetState } from './sheet-state';
+import { TreasuryApi } from '../treasury/treasury-api';
 
 /** First and last day of a "YYYY-MM" month. */
 export function monthRange(month: string): { from: string; to: string } {
@@ -67,8 +68,16 @@ export class ExpensesPage {
     total: [null as number | null, [Validators.required, Validators.min(0.01)]],
     vatAmount: [0, [Validators.required, Validators.min(0)]],
     paidFrom: ['Safe' as ExpensePaidFrom],
+    bankAccountId: [''],
     reference: ['', Validators.maxLength(50)],
   });
+  private readonly treasury = inject(TreasuryApi);
+  /** Bank accounts a bank expense can be paid from, loaded when the new-expense sheet opens. */
+  protected readonly accounts = loadableFor(
+    () => (this.editing() === 'new' ? this.session.branch()?.id ?? null : null),
+    (b) => this.treasury.accounts(b),
+  );
+  protected readonly activeAccounts = computed(() => (this.accounts.value() ?? []).filter((a) => a.isActive));
   protected readonly voidForm = this.fb.group({ reason: ['', [Validators.required, Validators.maxLength(300)]] });
 
   protected categoryName(code: string): string {
@@ -88,7 +97,7 @@ export class ExpensesPage {
   }
 
   protected openNew(): void {
-    this.form.reset({ categoryCode: this.categories.value()?.[0]?.code ?? '', expenseDate: this.today(), vatAmount: 0, paidFrom: 'Safe' });
+    this.form.reset({ categoryCode: this.categories.value()?.[0]?.code ?? '', expenseDate: this.today(), vatAmount: 0, paidFrom: 'Safe', bankAccountId: '' });
     this.sheet.reset();
     this.editing.set('new');
   }
@@ -106,7 +115,7 @@ export class ExpensesPage {
     this.sheet.run(this.api.createExpense({
       branchId: b.id, categoryCode: v.categoryCode, expenseDate: v.expenseDate || null, description: v.description.trim(),
       vendor: nullIfEmpty(v.vendor), total: Number(v.total), vatAmount: Number(v.vatAmount), paidFrom: v.paidFrom,
-      reference: nullIfEmpty(v.reference),
+      reference: nullIfEmpty(v.reference), bankAccountId: v.paidFrom === 'Bank' ? v.bankAccountId || null : null,
     }), () => this.done('exp.saved'));
   }
 

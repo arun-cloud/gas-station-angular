@@ -146,6 +146,17 @@
           </div>
           @if (form.controls.paidFrom.value === 'Safe') { <span class="hint">{{ 'exp.safeHint' | t }}</span> }
         </fieldset>
+        @if (form.controls.paidFrom.value === 'Bank') {
+          <div class="field">
+            <label for="ex-acc">{{ 'bank.account' | t }}</label>
+            <select id="ex-acc" class="input" formControlName="bankAccountId" aria-describedby="ex-acc-h">
+              <option value="" disabled>{{ 'bank.pick' | t }}</option>
+              @for (a of activeAccounts(); track a.id) { <option [value]="a.id">{{ a.bankName }} · {{ a.accountName }}</option> }
+            </select>
+            @if (accounts.status() === 'ready' && !activeAccounts().length) { <span id="ex-acc-h" class="hint">{{ 'bank.noneYet' | t }}</span> }
+            <app-field-error [control]="form.controls.bankAccountId" [server]="sheet.serverErrors()['bankAccountId']" />
+          </div>
+        }
         <div class="field">
           <label for="ex-r">{{ 'exp.receiptNo' | t }} <span class="hint">({{ 'common.optional' | t }})</span></label>
           <input id="ex-r" class="input num" formControlName="reference" dir="ltr" />
