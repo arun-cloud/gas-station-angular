@@ -12,41 +12,10 @@ public sealed class StockService(
     IAppDbContext db, IBranchAccessService access, ICurrentUser user, IUserDirectory users, ISupplierNames suppliers,
     TimeProvider clock) : IStockService
 {
-    /// <summary>Sales history used for the days-left forecast.</summary>
-    public const int OutlookWindowDays = 28;
-    /// <summary>Fewer days of sales than this and the forecast is shown as a rough guide only.</summary>
-    public const int OutlookMinimumDays = 7;
-
     public async Task<IReadOnlyList<TankOutlookDto>> OutlookAsync(Guid branchId, CancellationToken ct = default)
     {
         await access.EnsureAccessAsync(branchId, ct);
-        var now = clock.GetUtcNow().UtcDateTime;
-        var since = now.AddDays(-OutlookWindowDays);
-        var tanks = await db.Tanks.AsNoTracking().Where(t => t.BranchId == branchId && t.IsActive).OrderBy(t => t.Number).ToListAsync(ct);
-        var tankIds = tanks.Select(t => t.Id).ToList();
-        var sales = await (
-            from l in db.SaleInvoiceLines.AsNoTracking()
-            join i in db.SaleInvoices.AsNoTracking() on l.InvoiceId equals i.Id
-            where tankIds.Contains(l.TankId) && i.Status == InvoiceStatus.Completed && i.IssuedAt >= since
-            select new { l.TankId, l.Quantity, i.IssuedAt }).ToListAsync(ct);
-        sales.AddRange((await db.MeterSales.AsNoTracking().Where(m => tankIds.Contains(m.TankId) && m.SoldAt >= since).ToListAsync(ct))
-            .Select(m => new { m.TankId, m.Quantity, IssuedAt = m.SoldAt }));
-        var settings = await BusinessDay.LoadSettingsAsync(db, ct);
-        var today = BusinessDay.Of(now, settings.TimeZone, settings.BusinessDayCutoff);
-
-        return tanks.Select(t =>
-        {
-            var mine = sales.Where(s => s.TankId == t.Id).ToList();
-            if (mine.Count == 0) return new TankOutlookDto(t.Id, t.Number, t.CurrentLevel, t.MinLevel, 0, 0, false, null, null, null);
-            // Average over the days since the first sale in the window, so a new tank is not diluted by empty days.
-            var first = mine.Min(s => s.IssuedAt);
-            var days = Math.Max(1, (int)Math.Ceiling((now - first).TotalDays));
-            var perDay = decimal.Round(mine.Sum(s => s.Quantity) / days, 1);
-            decimal? toReorder = perDay > 0 ? decimal.Round(Math.Max(0, t.CurrentLevel - t.MinLevel) / perDay, 1) : null;
-            decimal? toEmpty = perDay > 0 ? decimal.Round(Math.Max(0, t.CurrentLevel) / perDay, 1) : null;
-            DateOnly? reorderBy = toReorder is { } d ? today.AddDays((int)Math.Floor(d)) : null;
-            return new TankOutlookDto(t.Id, t.Number, t.CurrentLevel, t.MinLevel, perDay, days, days >= OutlookMinimumDays, toReorder, toEmpty, reorderBy);
-        }).ToList();
+        return await TankPace.LoadAsync(db, branchId, clock.GetUtcNow().UtcDateTime, ct);
     }
 
     public async Task<PagedResult<TankDipDto>> ListDipsAsync(StockQuery q, CancellationToken ct = default)

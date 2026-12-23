@@ -28,6 +28,8 @@ public class Tank : AuditableEntity, IBranchScoped
     public decimal MinLevel { get; set; }
     /// <summary>Book stock in litres: opening level + deliveries - sales, corrected by dips.</summary>
     public decimal CurrentLevel { get; set; }
+    /// <summary>Litres sold a day before the app was used. Fills in for missing days until there is a week of sales.</summary>
+    public decimal? StartingDailyLitres { get; set; }
     public bool IsActive { get; set; } = true;
 }
 

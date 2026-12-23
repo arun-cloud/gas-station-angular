@@ -43,14 +43,7 @@ public sealed class ReportService(IAppDbContext db, IBranchAccessService access)
     public async Task<MarginReportDto> MarginAsync(ReportQuery q, CancellationToken ct = default)
     {
         var sales = await SalesAsync(q, ct);
-        var settings = await BusinessDay.LoadSettingsAsync(db, ct);
-        var end = BusinessDay.Window(q.To, settings.TimeZone, settings.BusinessDayCutoff).EndUtc;
-        var start = end.AddDays(-CostLookbackDays - (q.To.DayNumber - q.From.DayNumber));
-        var deliveries = await db.FuelDeliveries.AsNoTracking().Include(d => d.Tank)
-            .Where(d => d.BranchId == q.BranchId && d.UnitCost != null && d.DeliveredAt >= start && d.DeliveredAt < end)
-            .Select(d => new { d.Tank!.FuelProductId, d.ReceivedLitres, UnitCost = d.UnitCost!.Value }).ToListAsync(ct);
-        var cost = deliveries.GroupBy(d => d.FuelProductId).ToDictionary(g => g.Key,
-            g => g.Sum(d => d.ReceivedLitres) == 0 ? (decimal?)null : decimal.Round(g.Sum(d => d.ReceivedLitres * d.UnitCost) / g.Sum(d => d.ReceivedLitres), 4));
+        var cost = await UnitCostsAsync(db, q.BranchId, q.From, q.To, ct);
 
         var fuels = sales.ByFuel.Select(f =>
         {
@@ -66,6 +59,19 @@ public sealed class ReportService(IAppDbContext db, IBranchAccessService access)
         decimal? fuelCost = complete ? fuels.Sum(f => f.Cost ?? 0) : null;
         decimal? gross = complete ? sales.Totals.Net - fuelCost : null;
         return new MarginReportDto(q.From, q.To, fuels, sales.Totals.Net, fuelCost, gross, expenses, gross - expenses, complete);
+    }
+
+    /// <summary>Average delivered cost per litre of each fuel; a fuel without priced deliveries is missing or null.</summary>
+    internal static async Task<IReadOnlyDictionary<Guid, decimal?>> UnitCostsAsync(IAppDbContext db, Guid branchId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var settings = await BusinessDay.LoadSettingsAsync(db, ct);
+        var end = BusinessDay.Window(to, settings.TimeZone, settings.BusinessDayCutoff).EndUtc;
+        var start = end.AddDays(-CostLookbackDays - (to.DayNumber - from.DayNumber));
+        var deliveries = await db.FuelDeliveries.AsNoTracking().Include(d => d.Tank)
+            .Where(d => d.BranchId == branchId && d.UnitCost != null && d.DeliveredAt >= start && d.DeliveredAt < end)
+            .Select(d => new { d.Tank!.FuelProductId, d.ReceivedLitres, UnitCost = d.UnitCost!.Value }).ToListAsync(ct);
+        return deliveries.GroupBy(d => d.FuelProductId).ToDictionary(g => g.Key,
+            g => g.Sum(d => d.ReceivedLitres) == 0 ? (decimal?)null : decimal.Round(g.Sum(d => d.ReceivedLitres * d.UnitCost) / g.Sum(d => d.ReceivedLitres), 4));
     }
 
     public async Task<VatReportDto> VatAsync(ReportQuery q, CancellationToken ct = default)

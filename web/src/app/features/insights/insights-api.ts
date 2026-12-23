@@ -29,6 +29,9 @@ export class InsightsApi {
   scan(branchId: string): Observable<void> { return this.api.post<void>(`/api/notifications/scan?branchId=${branchId}`, {}); }
 
   dailyReport(q: ReportRange): Observable<DailyReport> { return this.api.get<DailyReport>('/api/reports/daily', { ...q }); }
+  summaryPdf(branchId: string, day: string, language: string): Observable<Blob> {
+    return this.api.getFile('/api/reports/daily-summary.pdf', { branchId, day, language });
+  }
   salesReport(q: ReportRange): Observable<SalesReport> { return this.api.get<SalesReport>('/api/reports/sales', { ...q }); }
   marginReport(q: ReportRange): Observable<MarginReport> { return this.api.get<MarginReport>('/api/reports/margin', { ...q }); }
   vatReport(q: ReportRange): Observable<VatReport> { return this.api.get<VatReport>('/api/reports/vat', { ...q }); }

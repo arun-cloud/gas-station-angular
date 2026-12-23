@@ -31,3 +31,5 @@ table.data table.mini td.neg { color: var(--halt); }
 .notice { margin: var(--s-3) 0 0; max-inline-size: none; }
 .more { margin-block-start: var(--s-4); }
 @media print { .older { display: table-row; } .more, .chart-panel { display: none; } .table-wrap, .board { box-shadow: none; } }
+.day-actions { margin-block-start: var(--s-3); }
+@media print { .day-actions { display: none; } }

@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { DailyFuel, DailyReport as DailyReportData, DailyRow } from '../../core/api/models';
 import { FORMAT_PIPES, Formatter } from '../../core/format/format';
 import { I18nService, TranslatePipe } from '../../core/i18n/i18n.service';
 import { ColumnChart, ColumnPoint } from '../../shared/ui/column-chart';
+import { ToastService } from '../../shared/ui/toast';
+import { InsightsApi } from './insights-api';
 import { dailyTotals } from './report-math';
 
 const FIRST_ROWS = 10;
@@ -19,6 +22,12 @@ export class DailyReport {
   readonly report = input.required<DailyReportData>();
   readonly today = input.required<string>();
   readonly currency = input.required<string>();
+  readonly branch = input.required<{ id: string; code: string }>();
+
+  private readonly api = inject(InsightsApi);
+  private readonly toast = inject(ToastService);
+  private readonly doc = inject(DOCUMENT);
+  protected readonly making = signal(false);
 
   private readonly fmt = inject(Formatter);
   protected readonly i18n = inject(I18nService);
@@ -54,6 +63,22 @@ export class DailyReport {
   protected belowZero(d: DailyRow): string {
     return this.report().fuels.filter((f) => { const x = this.fuel(d, f.id); return !!x && (x.opening < 0 || x.closing < 0); })
       .map((f) => this.i18n.localName(f)).join(this.i18n.lang() === 'ar' ? '، ' : ', ');
+  }
+  /** Downloads the day's performance summary, the same PDF the morning email carries. */
+  protected openPdf(d: DailyRow): void {
+    this.making.set(true);
+    this.api.summaryPdf(this.branch().id, d.day, this.i18n.lang()).subscribe({
+      next: (file) => {
+        this.making.set(false);
+        const url = URL.createObjectURL(file);
+        const a = this.doc.createElement('a');
+        a.href = url;
+        a.download = `daily-summary-${this.branch().code}-${d.day}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => { this.making.set(false); this.toast.show(this.i18n.t('reports.pdfFailed')); },
+    });
   }
   private active(d: DailyRow): boolean {
     return !!(d.sales || d.expenses || d.supplierPayments || d.other || d.shiftOpen || d.fuels.some((f) => f.received || f.adjusted));

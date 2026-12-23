@@ -49,6 +49,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationRead> NotificationReads => Set<NotificationRead>();
     public DbSet<ZatcaDevice> ZatcaDevices => Set<ZatcaDevice>();
+    public DbSet<BranchAutomation> BranchAutomations => Set<BranchAutomation>();
     public DbSet<ZatcaDocument> ZatcaDocuments => Set<ZatcaDocument>();
 
     public void DiscardChanges() => ChangeTracker.Clear();

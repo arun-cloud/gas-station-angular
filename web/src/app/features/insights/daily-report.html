@@ -103,6 +103,7 @@
                     </dl>
                   </section>
                 </div>
+                <p class="day-actions"><button type="button" class="btn btn--quiet btn--small" [disabled]="making()" (click)="openPdf(d)">{{ 'reports.summaryPdf' | t }}<span class="visually-hidden"> <bdi>{{ d.day | d }}</bdi></span></button></p>
                 @if (d.shiftOpen) { <p class="notice">{{ 'reports.shiftStillOpen' | t }}</p> }
                 @if (belowZero(d); as names) { <p class="notice">{{ 'reports.stockBelowZero' | t: { fuel: names } }}</p> }
                 </div>

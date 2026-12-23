@@ -33,7 +33,7 @@
           <app-state-view [status]="daily.status()" [error]="daily.error()" [empty]="false" [emptyText]="''" (retry)="daily.reload()">
             @if (daily.value(); as r) {
               <h2 class="print-only">{{ 'reports.daily' | t }}, {{ i18n.localName(branch) }}, <bdi>{{ r.from | d }}</bdi> – <bdi>{{ r.to | d }}</bdi></h2>
-              <app-daily-report [report]="r" [today]="today()" [currency]="currency()" />
+              <app-daily-report [report]="r" [today]="today()" [currency]="currency()" [branch]="branch" />
             }
           </app-state-view>
         }

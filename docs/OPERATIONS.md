@@ -66,6 +66,12 @@ Setup, onboarding, renewal and troubleshooting are in `docs/ZATCA-PHASE-2.md`. I
   `docker compose logs api | grep -i zatca`.
 - Certificates expire; the E-invoicing page warns 30 days ahead and an admin renews them on `/zatca/setup`.
 
+## Morning report email
+1. Set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USERNAME`, `EMAIL_PASSWORD` and `EMAIL_FROM` in `.env`, then restart the api.
+   Many providers, Gmail included, need an app password here. Locally use User Secrets: `Email:Host`, `Email:Password`, ...
+2. In the app, Settings, Automation: enter the addresses, save, then "Send a test email".
+3. Turn on "Send every day". If a send fails, the reason is shown on the same page and it is tried again.
+
 ## Security checklist
 - `.env` is not in git and is readable only by the deploy user (`chmod 600 .env`).
 - SQL Server is not published on the host; only the API container reaches it.

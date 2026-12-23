@@ -27,6 +27,8 @@ builder.Services.AddSingleton<GasStation.Api.Jobs.ZatcaSubmissionSignal>();
 builder.Services.AddSingleton<GasStation.Application.Zatca.Phase2.IZatcaSubmissionSignal>(sp => sp.GetRequiredService<GasStation.Api.Jobs.ZatcaSubmissionSignal>());
 builder.Services.AddHostedService<GasStation.Api.Jobs.ZatcaSubmissionWorker>();
 
+builder.Services.AddHostedService<GasStation.Api.Jobs.MorningReportWorker>();
+
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddScoped<ValidationFilter>();

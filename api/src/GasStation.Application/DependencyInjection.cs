@@ -52,6 +52,9 @@ public static class DependencyInjection
         services.AddScoped<Zatca.Phase2.IZatcaOnboardingService, Zatca.Phase2.ZatcaOnboardingService>();
         services.AddScoped<Zatca.Phase2.IZatcaDocumentService, Zatca.Phase2.ZatcaDocumentService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<Automation.IFuelOrderService, Automation.FuelOrderService>();
+        services.AddScoped<Automation.IDailySummaryService, Automation.DailySummaryService>();
+        services.AddScoped<Automation.IMorningReportService, Automation.MorningReportService>();
         return services;
     }
 }
