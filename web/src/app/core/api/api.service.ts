@@ -15,6 +15,10 @@ export class ApiService {
   get<T>(path: string, query?: Record<string, QueryValue>): Observable<T> {
     return this.http.get<T>(this.url(path), { params: toParams(query) });
   }
+  /** A file such as a PDF; the sign-in token goes with it, which a plain link could not do. */
+  getFile(path: string, query?: Record<string, QueryValue>): Observable<Blob> {
+    return this.http.get(this.url(path), { params: toParams(query), responseType: 'blob' });
+  }
   post<T>(path: string, body: unknown): Observable<T> {
     return this.http.post<T>(this.url(path), body);
   }

@@ -1,0 +1,12 @@
+form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+.field { align-content: start; }
+h3 { margin-block-end: var(--s-1); }
+.panel > .hint { margin-block-end: var(--s-4); }
+.panel > .sent { margin-block: var(--s-4) 0; }
+.form-actions { align-items: center; }
+form > .form-actions { margin-block-start: 0; }
+textarea.input { block-size: auto; padding-block: var(--s-3); resize: vertical; }
+.err { color: var(--halt); font-size: var(--step--1); }
+fieldset { min-inline-size: 0; margin: var(--s-5) 0 0; padding: var(--s-4) 0 0; border: 0; border-block-start: 1px solid var(--kerb); }
+legend { padding: 0; float: inline-start; inline-size: 100%; font-weight: 600; }
+fieldset .hint { clear: both; margin-block-end: var(--s-3); }

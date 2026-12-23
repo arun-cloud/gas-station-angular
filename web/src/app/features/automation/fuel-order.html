@@ -1,0 +1,58 @@
+@if (session.branch(); as branch) {
+  <app-page-header [title]="'nav.fuelOrder' | t" [subtitle]="i18n.localName(branch)" />
+
+  <app-state-view [status]="plan.status()" [error]="plan.error()" [empty]="empty()" [emptyText]="'station.noTanks' | t" (retry)="plan.reload()">
+    @if (plan.value(); as p) {
+      <ul class="fuels">
+        @for (f of p.fuels; track f.fuelProductId) {
+          <li [class.now]="f.action === 'OrderToday'" [style.--fuel]="f.colorHex">
+            <div class="column" role="img" [attr.aria-label]="'stock.fillAria' | t: { pct: (fill(f) | litres: 0) }"><div class="fill" [style.block-size.%]="fill(f)"></div></div>
+            <div class="stock">
+              <h2>{{ name(f) }}</h2>
+              <p [class.neg]="f.level < 0">{{ 'order.left' | t: { l: (f.level | litres: 0) } }}</p>
+              @if (f.perDay > 0) {
+                <p>{{ lasts(f) }}</p>
+                <p class="muted">{{ 'stock.pace' | t: { l: (f.perDay | litres: 0) } }}</p>
+              }
+            </div>
+            <div class="advice">
+              @switch (f.action) {
+                @case ('OrderToday') {
+                  <p class="big">{{ 'order.orderNow' | t: { l: (f.litres | litres: 0) } }}</p>
+                  <p class="muted">{{ covers(f) }} {{ 'order.room' | t: { l: (room(f) | litres: 0) } }}</p>
+                  @if (f.onOrder > 0) { <p class="muted">{{ 'order.alsoOnOrder' | t: { l: (f.onOrder | litres: 0) } }}</p> }
+                }
+                @case ('OnTheWay') {
+                  <p class="calm">{{ 'order.onTheWay' | t }}</p>
+                  <p class="muted">{{ 'order.onTheWayHint' | t: { l: (f.onOrder | litres: 0) } }}</p>
+                }
+                @case ('NoPace') {
+                  <p class="calm">{{ 'order.noPace' | t }}</p>
+                  <p class="muted">{{ 'order.noPaceHint' | t }}</p>
+                }
+                @default {
+                  <p class="calm">{{ 'order.none' | t }}</p>
+                  <p class="muted">{{ later(f, p) }}</p>
+                }
+              }
+            </div>
+            @if (auth.isManagerOrAdmin()) {
+              @if (f.action === 'OrderToday') {
+                <a class="btn" routerLink="/purchases" [queryParams]="{ fuel: f.fuelProductId, litres: f.litres }">{{ 'order.create' | t }}<span class="visually-hidden">, {{ name(f) }}</span></a>
+              } @else {
+                <a class="btn btn--quiet" routerLink="/purchases" [queryParams]="{ fuel: f.fuelProductId }">{{ 'order.anyway' | t }}<span class="visually-hidden">, {{ name(f) }}</span></a>
+              }
+            }
+          </li>
+        }
+      </ul>
+      <div class="notes">
+        <p>{{ 'order.rules' | t: { r: p.reorderDays, c: p.coverDays } }}</p>
+        @if (p.shiftTotals) { <p>{{ p.stockAsOf ? ('order.asOf' | t: { d: (p.stockAsOf | dt) }) : ('order.neverClosed' | t) }}</p> }
+        @if (rough()) { <p>{{ 'order.rough' | t }}</p> }
+      </div>
+    }
+  </app-state-view>
+} @else {
+  <app-branch-required />
+}

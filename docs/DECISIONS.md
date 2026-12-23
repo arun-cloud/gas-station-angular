@@ -107,3 +107,11 @@ Each line can be changed later; the "why" says what to weigh if you do.
 | 100 | Expenses leave the safe or bank on the expense date | End of that business day when back-dated, so daily balances agree. |
 | 101 | Closed shifts can't be corrected yet | A wrong meter, card or cash figure needs a stock, bank or safe adjustment. Reopening is left for a later change. |
 | 102 | Daily report stock is worked backwards | From the current level of active tanks through sales, deliveries and dip corrections; past levels are not stored. |
+| 103 | Order advice is per fuel, not per tank or per tanker | It is not known if one tanker brings both fuels. Tanks of a fuel are added together and open purchase orders are taken off. |
+| 104 | Order when under 2 days are left, cover 4 days, load up to 20,000 L, round up to 1,000 L | Delivery is the same day. Each branch can change all four in Settings, Automation. |
+| 105 | Usual daily sales are typed in at the start | They fill in until a tank has 7 days of sales, so the advice works from the first day. |
+| 106 | Morning report settings are per branch and Admin only | The email carries sales and bank balances. Managers can see the settings. |
+| 107 | The morning report covers the day before and is sent once | A failed send is tried again every 15 minutes that day. Turning it on after today's time starts tomorrow. |
+| 108 | Fuel profit in the summary is an estimate | Sales without VAT less the average delivered cost of 90 days. Hidden when no priced delivery is known. |
+| 109 | PDFs are drawn with SkiaSharp and HarfBuzz | Both are MIT licensed and shape Arabic correctly. QuestPDF's free licence has a revenue limit. |
+| 110 | The email account is set on the server, not in the app | The password stays out of the database and the repo (`EMAIL_*`, or User Secrets locally). |

@@ -61,6 +61,10 @@ public static class DependencyInjection
         services.AddHttpClient<GasStation.Application.Zatca.Phase2.IZatcaGateway, Zatca.ZatcaGateway>((sp, http) =>
             http.Timeout = TimeSpan.FromSeconds(Math.Clamp(
                 sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<GasStation.Application.Zatca.ZatcaOptions>>().Value.HttpTimeoutSeconds, 5, 120)));
+
+        services.AddOptions<Reports.EmailOptions>().Bind(config.GetSection(Reports.EmailOptions.Section));
+        services.AddSingleton<GasStation.Application.Automation.IEmailSender, Reports.SmtpEmailSender>();
+        services.AddSingleton<GasStation.Application.Automation.ISummaryRenderer, Reports.SummaryRenderer>();
         return services;
     }
 }

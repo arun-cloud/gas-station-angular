@@ -42,3 +42,15 @@ public sealed class NotificationReadConfiguration : IEntityTypeConfiguration<Not
         b.HasOne<Notification>().WithMany().HasForeignKey(x => x.NotificationId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+public sealed class BranchAutomationConfiguration : IEntityTypeConfiguration<BranchAutomation>
+{
+    public void Configure(EntityTypeBuilder<BranchAutomation> b)
+    {
+        b.HasIndex(x => x.BranchId).IsUnique();
+        b.Property(x => x.Recipients).HasMaxLength(1000);
+        b.Property(x => x.Language).HasMaxLength(2);
+        b.Property(x => x.LastError).HasMaxLength(300);
+        b.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

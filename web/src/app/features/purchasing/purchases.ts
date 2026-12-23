@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PurchaseOrderStatus } from '../../core/api/models';
 import { FORMAT_PIPES } from '../../core/format/format';
 import { EnumLabelPipe, I18nService, TranslatePipe } from '../../core/i18n/i18n.service';
@@ -64,12 +64,25 @@ export class PurchasesPage {
 
   constructor() {
     this.form.controls.lines.valueChanges.subscribe(() => this.linesValue.set(this.form.controls.lines.getRawValue()));
+    // "Create order" on Fuel to order comes here with the fuel and the litres. Opens once, when the fuels are known.
+    const q = inject(ActivatedRoute).snapshot.queryParamMap;
+    const wanted = q.get('fuel');
+    if (wanted) {
+      const open = effect(() => {
+        if (!this.activeFuels().some((f) => f.id === wanted)) return;
+        open.destroy();
+        untracked(() => {
+          this.openNew(wanted, Number(q.get('litres')) || null);
+          void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+        });
+      });
+    }
   }
 
-  private line(fuelProductId = '') {
+  private line(fuelProductId = '', litres: number | null = null) {
     return this.fb.group({
       fuelProductId: [fuelProductId, Validators.required],
-      orderedLitres: [null as number | null, [Validators.required, Validators.min(1)]],
+      orderedLitres: [litres, [Validators.required, Validators.min(1)]],
       unitCost: [null as number | null, [Validators.required, Validators.min(0.0001)]],
     });
   }
@@ -91,10 +104,10 @@ export class PurchasesPage {
     this.page.set(1);
   }
 
-  protected openNew(): void {
+  protected openNew(fuelId = this.activeFuels()[0]?.id ?? '', litres: number | null = null): void {
     this.lines.clear();
-    this.lines.push(this.line(this.activeFuels()[0]?.id ?? ''));
-    this.form.reset({ supplierId: '', expectedOn: '', notes: '' });
+    this.lines.push(this.line(fuelId, litres));
+    this.form.reset({ supplierId: '', expectedOn: '', notes: '', lines: this.lines.getRawValue() });
     this.sheet.reset();
     this.sheetOpen.set(true);
   }

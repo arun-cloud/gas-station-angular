@@ -43,6 +43,7 @@ public interface IAppDbContext
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<NotificationRead> NotificationReads { get; }
+    DbSet<BranchAutomation> BranchAutomations { get; }
     DbSet<ZatcaDevice> ZatcaDevices { get; }
     DbSet<ZatcaDocument> ZatcaDocuments { get; }
 

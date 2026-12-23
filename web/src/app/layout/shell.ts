@@ -40,6 +40,7 @@ const NAV: readonly NavGroup[] = [
       { path: '/station', label: 'nav.station', roles: ALL },
       { path: '/prices', label: 'nav.prices', roles: ALL },
       { path: '/stock', label: 'nav.stock', roles: ALL },
+      { path: '/fuel-order', label: 'nav.fuelOrder', roles: ALL },
       { path: '/maintenance', label: 'nav.maintenance', roles: ALL },
       { path: '/calibration', label: 'nav.calibration', roles: MANAGERS },
     ],

@@ -1,4 +1,5 @@
 using GasStation.Api.Infrastructure;
+using GasStation.Application.Automation;
 using GasStation.Application.Common;
 using GasStation.Application.Reconciliation;
 using GasStation.Application.Stock;
@@ -10,8 +11,12 @@ namespace GasStation.Api.Controllers;
 [ApiController]
 [Route("api/stock")]
 [Authorize]
-public sealed class StockController(IStockService stock) : ControllerBase
+public sealed class StockController(IStockService stock, IFuelOrderService orders) : ControllerBase
 {
+    /// <summary>What to order today for each fuel, by the owner's rules. Every branch user sees it.</summary>
+    [HttpGet("orders")]
+    public Task<FuelOrderPlanDto> Orders([FromQuery] Guid branchId, CancellationToken ct) => orders.PlanAsync(branchId, ct);
+
     /// <summary>Days until each tank reaches its reorder level, from the last four weeks of sales.</summary>
     [HttpGet("outlook")]
     public Task<IReadOnlyList<TankOutlookDto>> Outlook([FromQuery] Guid branchId, CancellationToken ct) => stock.OutlookAsync(branchId, ct);

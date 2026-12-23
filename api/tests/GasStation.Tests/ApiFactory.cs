@@ -37,6 +37,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:Audience", "test");
         builder.UseSetting("Seed:AdminEmail", AdminEmail);
         builder.UseSetting("Notifications:ScanEnabled", "false");
+        builder.UseSetting("Email:SendEnabled", "false");
         builder.UseSetting("Seed:AdminPassword", AdminPassword);
         builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.UseSetting("Database:SeedOnStartup", "false");

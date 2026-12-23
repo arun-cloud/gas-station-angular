@@ -1,4 +1,5 @@
 using GasStation.Api.Infrastructure;
+using GasStation.Application.Automation;
 using GasStation.Application.Common;
 using GasStation.Application.Insights;
 using Microsoft.AspNetCore.Authorization;
@@ -56,8 +57,16 @@ public sealed class NotificationsController(INotificationService notifications, 
 [ApiController]
 [Route("api/reports")]
 [Authorize(Policy = Policies.ManagerOrAdmin)]
-public sealed class ReportsController(IReportService reports, IDailyReportService daily) : ControllerBase
+public sealed class ReportsController(IReportService reports, IDailyReportService daily, IMorningReportService summaries) : ControllerBase
 {
+    /// <summary>The daily performance summary of one day as a PDF, the same file the morning email carries.</summary>
+    [HttpGet("daily-summary.pdf")]
+    public async Task<FileContentResult> Summary([FromQuery] Guid branchId, [FromQuery] DateOnly day, [FromQuery] string? language, CancellationToken ct)
+    {
+        var file = await summaries.PdfAsync(branchId, day, language ?? "ar", ct);
+        return File(file.Content, "application/pdf", file.FileName);
+    }
+
     [HttpGet("daily")]
     public Task<DailyReportDto> Daily([FromQuery] ReportQuery query, CancellationToken ct) => daily.GetAsync(query, ct);
 

@@ -17,6 +17,11 @@ public sealed class DailyReportService(IAppDbContext db, IBranchAccessService ac
     public async Task<DailyReportDto> GetAsync(ReportQuery q, CancellationToken ct = default)
     {
         await ReportService.CheckAsync(access, q, ct);
+        return await BuildAsync(q, ct);
+    }
+
+    public async Task<DailyReportDto> BuildAsync(ReportQuery q, CancellationToken ct = default)
+    {
         var settings = await BusinessDay.LoadSettingsAsync(db, ct);
         DateOnly DayOf(DateTime utc) => BusinessDay.Of(utc, settings.TimeZone, settings.BusinessDayCutoff);
         var today = DayOf(clock.GetUtcNow().UtcDateTime);

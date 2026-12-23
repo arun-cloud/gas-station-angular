@@ -93,6 +93,8 @@ public sealed record DailyReportDto(DateOnly From, DateOnly To, IReadOnlyList<Da
 public interface IDailyReportService
 {
     Task<DailyReportDto> GetAsync(ReportQuery query, CancellationToken ct = default);
+    /// <summary>The same report without the branch access check. The caller checks access, or is a background job with no user.</summary>
+    Task<DailyReportDto> BuildAsync(ReportQuery query, CancellationToken ct = default);
 }
 
 public interface IReportService

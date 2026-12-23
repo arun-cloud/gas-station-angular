@@ -16,10 +16,11 @@ Status: Done · In progress · Next · Later
 | ZATCA phase 2 (Fatoora reporting, clearance) | Done | PHASE-9, ZATCA-PHASE-2.md | Zatca/Phase2 · ZatcaPhase2 | zatca | Phase9ZatcaTests, ZatcaSandboxTests |
 | Bank book, supplier payments across bills, branch transfers, days left | Done | PHASE-10 | Treasury, Purchasing (SupplierPaymentService), Stock (outlook) · Treasury, Purchasing, Stock | treasury, purchasing, cash, stock | Phase10TreasuryTests |
 | Shift totals from pump meters, daily report | Done | PHASE-11 | Shifts, Sales (MeterSalesQueries), Insights (DailyReportService) · Operations, Insights | shift, insights, branches | Phase11ShiftTotalsTests |
+| Fuel order suggestion, morning report email and PDF | Done | PHASE-12 | Automation, Stock (TankPace) · Automation, Infrastructure/Reports, Api/Jobs | automation, insights, purchasing | Phase12AutomationTests |
 
 ## Next
-- Nothing in progress. Candidates Arun deferred on 2026-12-17: suggested order quantity per tank (needs about a
-  month of sales history; builds on `StockService.OutlookAsync`) and a shortage-per-attendant report.
+- Nothing in progress. Deferred by Arun on 2026-12-17: a shortage-per-attendant report.
+- After Phase 12: the same morning report by WhatsApp (needs a business account and an approved template).
 - Small follow-ups from Phase 10: void a supplier payment (D-91); bank or card statement import (D-90).
 - After Phase 11, not started, ask Arun first: fuel transfers between branches in litres; monthly profit; shortages per shift; correcting a closed shift (D-101).
 

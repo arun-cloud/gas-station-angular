@@ -21,6 +21,7 @@ export const routes: Routes = [
         canActivate: [roleGuard('Admin', 'Manager')],
         loadComponent: () => import('./features/cash/cash').then((m) => m.CashOffice),
       },
+      { path: 'fuel-order', loadComponent: () => import('./features/automation/fuel-order').then((m) => m.FuelOrderPage) },
       { path: 'stock', loadComponent: () => import('./features/stock/stock').then((m) => m.StockPage) },
       {
         path: 'reconciliation',
@@ -110,6 +111,7 @@ export const routes: Routes = [
           { path: '', pathMatch: 'full', redirectTo: 'company' },
           { path: 'company', loadComponent: () => import('./features/settings/company-settings').then((m) => m.CompanySettingsPage) },
           { path: 'general', loadComponent: () => import('./features/settings/general-settings').then((m) => m.GeneralSettingsPage) },
+          { path: 'automation', loadComponent: () => import('./features/automation/automation-settings').then((m) => m.AutomationSettingsPage) },
           { path: 'fuels', loadComponent: () => import('./features/settings/fuels').then((m) => m.FuelsPage) },
           { path: 'lists', loadComponent: () => import('./features/settings/reference-data').then((m) => m.ReferenceDataPage) },
         ],

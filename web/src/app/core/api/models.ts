@@ -801,6 +801,25 @@ export interface TankOutlook {
   enoughHistory: boolean; daysToReorder: number | null; daysToEmpty: number | null; reorderBy: string | null;
 }
 
+export type FuelOrderAction = 'OrderToday' | 'OrderLater' | 'OnTheWay' | 'NoPace';
+export interface FuelOrder {
+  fuelProductId: string; fuelCode: string; fuelName: string; fuelNameAr: string | null; colorHex: string; level: number; capacity: number;
+  minLevel: number; perDay: number; roughPace: boolean; daysLeft: number | null; onOrder: number; action: FuelOrderAction; litres: number;
+  orderOn: string; coversDays: number | null;
+}
+export interface FuelOrderPlan {
+  today: string; shiftTotals: boolean; stockAsOf: string | null; reorderDays: number; coverDays: number; fuels: FuelOrder[];
+}
+export interface TankStart { tankId: string; tankNumber: number; fuelName: string; fuelNameAr: string | null; startingDailyLitres: number | null }
+export interface SaveBranchAutomation {
+  branchId: string; emailEnabled: boolean; sendAt: string; recipients: string[]; language: 'ar' | 'en'; monthTarget: number | null;
+  reorderDays: number; coverDays: number; maxLoadLitres: number; roundToLitres: number;
+  tanks: { tankId: string; startingDailyLitres: number | null }[];
+}
+export interface BranchAutomation extends Omit<SaveBranchAutomation, 'tanks'> {
+  tanks: TankStart[]; emailReady: boolean; lastReportDay: string | null; lastSentAt: string | null; lastError: string | null;
+}
+
 // ---------- Phase 7: audit log, alerts, reports, dashboard ----------
 
 export interface AuditChange { old: string | null; new: string | null }
