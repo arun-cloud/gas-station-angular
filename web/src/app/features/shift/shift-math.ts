@@ -40,3 +40,9 @@ export function meterTotals(
   const cents = (v: number) => Math.round(v * 100) / 100;
   return { sales: cents(sales), litres: Math.round(litres * 1000) / 1000, expected: cents(s.cash.openingFloat + sales - card - s.cash.drops) };
 }
+
+/** A reading as the wheels of a pump counter: at least six whole digits, then two for part litres. */
+export function meterDigits(reading: number): { digit: string; part: boolean }[] {
+  const [whole, part] = reading.toFixed(2).split('.');
+  return [...whole.padStart(6, '0')].map((digit) => ({ digit, part: false })).concat([...part].map((digit) => ({ digit, part: true })));
+}

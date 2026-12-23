@@ -18,7 +18,7 @@ import { StateView } from '../../shared/ui/state-view';
 import { ToastService } from '../../shared/ui/toast';
 import { previewSale } from '../sales/sale-math';
 import { ShiftApi } from './shift-api';
-import { cashVariance, meterLitres, meterTotals, unbilledLitres } from './shift-math';
+import { cashVariance, meterDigits, meterLitres, meterTotals, unbilledLitres } from './shift-math';
 import { ShiftReport } from './shift-report';
 
 interface Draft {
@@ -135,6 +135,8 @@ export class ShiftPage {
     if (m === null || m < 0 || !set || !r.unitPrice) return null;
     return previewSale('litres', m, r.unitPrice, set.vatRate, set.pricesIncludeVat)?.total ?? 0;
   }
+
+  protected readonly drums = meterDigits;
 
   protected readonly missing = computed(() => {
     const s = this.current.value();

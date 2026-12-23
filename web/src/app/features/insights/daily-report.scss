@@ -1,3 +1,9 @@
+.split { flex: 1 1 18rem; align-content: space-between; gap: var(--s-3); }
+.split-row { display: flex; justify-content: space-between; gap: var(--s-5); > div { display: grid; gap: var(--s-1); } }
+.key { display: inline-block; inline-size: 0.7rem; block-size: 0.7rem; border-radius: 3px; margin-inline-end: var(--s-2); border: 1px solid var(--canopy); }
+.key--card, .split-bar span { background: var(--canopy); }
+.key--cash, .split-bar { background: var(--canopy-soft); }
+.split-bar { block-size: 0.75rem; border-radius: 4px; overflow: hidden; border: 1px solid var(--canopy); span { display: block; block-size: 100%; } }
 .days td, .days th { white-space: nowrap; }
 .day-btn {
   display: inline-flex; align-items: center; gap: var(--s-2); min-block-size: 2.25rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;

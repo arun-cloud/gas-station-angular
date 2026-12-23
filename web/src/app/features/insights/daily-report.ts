@@ -32,6 +32,8 @@ export class DailyReport {
   protected readonly showAll = signal(false);
   protected readonly hiddenCount = computed(() => (this.showAll() ? 0 : Math.max(0, this.days().length - FIRST_ROWS)));
   protected readonly totals = computed(() => dailyTotals(this.report().days));
+  /** Card part of the takings in percent, for the bar under the two figures. */
+  protected readonly cardShare = computed(() => { const t = this.totals(); return t.sales > 0 ? Math.min(100, (t.card / t.sales) * 100) : null; });
   /** The latest day with sales starts open. */
   protected readonly openDay = linkedSignal<string | null>(() => this.days().find((d) => d.sales)?.day ?? null);
 

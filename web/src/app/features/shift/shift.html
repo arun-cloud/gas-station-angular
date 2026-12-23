@@ -46,13 +46,18 @@
                 @for (r of s.readings; track r.nozzleId) {
                   @let sold = meter(r);
                   @let worth = amount(r);
-                  <tr>
+                  <tr [class.pump-start]="$index > 0 && s.readings[$index - 1].dispenserNumber !== r.dispenserNumber">
                     <th scope="row" [id]="'tn-' + r.nozzleId">
                       <span class="handle" [style.background]="r.fuelProduct.colorHex" aria-hidden="true"></span>
                       <bdi class="num">{{ r.dispenserNumber }}/{{ r.nozzleNumber }}</bdi> {{ i18n.localName(r.fuelProduct) }}
                       @if (!r.unitPrice) { <span class="warn">{{ 'shift.noPrice' | t }}</span> }
                     </th>
-                    <td class="end num" dir="ltr">{{ r.openingReading | litres: 2 }}</td>
+                    <td class="end num" dir="ltr">
+                      <span class="visually-hidden">{{ r.openingReading | litres: 2 }}</span>
+                      <span class="drums" aria-hidden="true">
+                        @for (c of drums(r.openingReading); track $index) { <i [class.part]="c.part">{{ c.digit }}</i> }
+                      </span>
+                    </td>
                     <td>
                       <input class="input num cell-in" inputmode="decimal" dir="ltr" [value]="draft(r).closing" [attr.aria-invalid]="sold !== null && sold < 0"
                         [attr.aria-labelledby]="'tn-' + r.nozzleId + ' tcl-h'" (input)="setDraft(r, 'closing', $any($event.target).value)" />

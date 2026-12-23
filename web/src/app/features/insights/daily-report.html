@@ -7,13 +7,12 @@
     <span class="lbl">{{ 'reports.litresSold' | t }}</span>
     <span class="val val--small num" dir="ltr">{{ totals().litres | litres: 0 }}</span>
   </div>
-  <div class="cell">
-    <span class="lbl">{{ 'reports.card' | t }}</span>
-    <span class="val val--small num" dir="ltr">{{ totals().card | money: 0 }}</span>
-  </div>
-  <div class="cell">
-    <span class="lbl">{{ 'reports.cash' | t }}</span>
-    <span class="val val--small num" dir="ltr">{{ totals().cash | money: 0 }}</span>
+  <div class="cell split">
+    <div class="split-row">
+      <div><span class="lbl"><i class="key key--card" aria-hidden="true"></i>{{ 'reports.card' | t }}</span><span class="val val--small num" dir="ltr">{{ totals().card | money: 0 }}</span></div>
+      <div><span class="lbl"><i class="key key--cash" aria-hidden="true"></i>{{ 'reports.cash' | t }}</span><span class="val val--small num" dir="ltr">{{ totals().cash | money: 0 }}</span></div>
+    </div>
+    @if (cardShare() !== null) { <div class="split-bar" aria-hidden="true"><span [style.inline-size.%]="cardShare()"></span></div> }
   </div>
 </section>
 

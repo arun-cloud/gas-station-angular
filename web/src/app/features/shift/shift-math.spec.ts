@@ -1,6 +1,6 @@
 import { ShiftReading } from '../../core/api/models';
 import { describe, expect, it } from 'vitest';
-import { cashVariance, meterLitres, meterTotals, unbilledLitres } from './shift-math';
+import { cashVariance, meterDigits, meterLitres, meterTotals, unbilledLitres } from './shift-math';
 
 describe('shift math', () => {
   it('subtracts test litres from the meter movement', () => {
@@ -18,6 +18,11 @@ describe('shift math', () => {
       cash: { openingFloat: 0, cashSales: 0, drops: 0, expected: 0, counted: null, variance: null },
     };
     expect(meterTotals(s, new Map([['91', 4963], ['95', 2430]]), 10738, 15, true)).toEqual({ sales: 16481.24, litres: 7393, expected: 5743.24 });
+  });
+  it('shows a reading digit by digit, like the pump counter', () => {
+    const d = meterDigits(38454.3);
+    expect(d.map((x) => x.digit).join('')).toBe('03845430');
+    expect(d.filter((x) => x.part)).toHaveLength(2);
   });
   it('does not count till sales twice', () => {
     const s = {

@@ -36,9 +36,8 @@ nav { padding-block: 0 var(--s-4); }
 nav ul { list-style: none; margin: 0; padding: 0 var(--s-3); display: grid; gap: 2px; }
 .nav-group {
   margin: var(--s-4) var(--s-5) var(--s-1); font-size: 0.72rem; font-weight: 600; color: var(--asphalt-muted);
-  text-transform: uppercase; letter-spacing: 0.06em;
 }
-:host-context([dir='rtl']) .nav-group { text-transform: none; letter-spacing: 0; font-size: var(--step--1); }
+:host-context([dir='rtl']) .nav-group { font-size: var(--step--1); }
 nav a {
   display: flex; align-items: center; padding: var(--s-2) var(--s-3); min-block-size: 2.5rem;
   color: #43524c; text-decoration: none; font-weight: 500;
