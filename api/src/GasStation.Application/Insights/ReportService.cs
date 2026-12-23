@@ -1,4 +1,5 @@
 using GasStation.Application.Common;
+using GasStation.Application.Sales;
 using GasStation.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,24 +13,30 @@ public sealed class ReportService(IAppDbContext db, IBranchAccessService access)
 
     public async Task<SalesReportDto> SalesAsync(ReportQuery q, CancellationToken ct = default)
     {
-        await CheckAsync(q, ct);
+        await CheckAsync(access, q, ct);
         var invoices = await db.SaleInvoices.AsNoTracking().Include(i => i.Lines).ThenInclude(l => l.FuelProduct).Include(i => i.Payments)
             .Where(i => i.BranchId == q.BranchId && i.BusinessDay >= q.From && i.BusinessDay <= q.To).ToListAsync(ct);
         var live = invoices.Where(i => i.Status != InvoiceStatus.Voided).ToList();
+
+        var meter = await MeterSalesQueries.LoadAsync(db, q.BranchId, q.From, q.To, ct);
 
         var days = new List<DailySalesDto>();
         for (var d = q.From; d <= q.To; d = d.AddDays(1))
         {
             var day = live.Where(i => i.BusinessDay == d).ToList();
-            days.Add(new DailySalesDto(d, day.Count, day.Sum(i => i.Lines.Sum(l => l.Quantity)), day.Sum(i => i.NetTotal), day.Sum(i => i.VatTotal), day.Sum(i => i.GrandTotal)));
+            var m = meter.Lines.Where(x => x.BusinessDay == d).ToList();
+            days.Add(new DailySalesDto(d, day.Count, day.Sum(i => i.Lines.Sum(l => l.Quantity)) + m.Sum(x => x.Quantity), day.Sum(i => i.NetTotal) + m.Sum(x => x.NetAmount),
+                day.Sum(i => i.VatTotal) + m.Sum(x => x.VatAmount), day.Sum(i => i.GrandTotal) + m.Sum(x => x.Total)));
         }
-        var byFuel = live.SelectMany(i => i.Lines).GroupBy(l => l.FuelProductId)
+        var byFuel = live.SelectMany(i => i.Lines).Select(l => (l.FuelProductId, l.FuelProduct, l.Quantity, l.NetAmount, l.LineTotal))
+            .Concat(meter.Lines.Select(m => (m.FuelProductId, m.FuelProduct, m.Quantity, m.NetAmount, LineTotal: m.Total))).GroupBy(l => l.FuelProductId)
             .Select(g => { var f = g.First().FuelProduct!; return new FuelSalesDto(f.Id, f.Code, f.Name, f.NameAr, g.Sum(l => l.Quantity), g.Sum(l => l.NetAmount), g.Sum(l => l.LineTotal)); })
             .OrderByDescending(f => f.Total).ToList();
-        var byPayment = live.SelectMany(i => i.Payments).GroupBy(p => p.Method)
+        var byPayment = live.SelectMany(i => i.Payments).Select(p => (p.Method, p.Amount))
+            .Concat(meter.Payments.Select(p => (p.Method, p.Amount))).GroupBy(p => p.Method)
             .Select(g => new PaymentAmountDto(g.Key, g.Sum(p => p.Amount))).OrderByDescending(p => p.Amount).ToList();
         var totals = new SalesTotalsReport(live.Count, invoices.Count - live.Count, byFuel.Sum(f => f.Litres),
-            live.Sum(i => i.NetTotal), live.Sum(i => i.VatTotal), live.Sum(i => i.GrandTotal));
+            days.Sum(d => d.Net), days.Sum(d => d.Vat), days.Sum(d => d.Total));
         return new SalesReportDto(q.From, q.To, totals, days, byFuel, byPayment);
     }
 
@@ -63,24 +70,25 @@ public sealed class ReportService(IAppDbContext db, IBranchAccessService access)
 
     public async Task<VatReportDto> VatAsync(ReportQuery q, CancellationToken ct = default)
     {
-        await CheckAsync(q, ct);
+        await CheckAsync(access, q, ct);
         var sales = await db.SaleInvoices.AsNoTracking()
             .Where(i => i.BranchId == q.BranchId && i.BusinessDay >= q.From && i.BusinessDay <= q.To && i.Status != InvoiceStatus.Voided)
             .Select(i => new { i.NetTotal, i.VatTotal, i.Kind }).ToListAsync(ct);
+        var meter = (await MeterSalesQueries.LoadAsync(db, q.BranchId, q.From, q.To, ct)).Lines;
         var bills = await db.SupplierInvoices.AsNoTracking()
             .Where(i => i.BranchId == q.BranchId && i.InvoiceDate >= q.From && i.InvoiceDate <= q.To && i.Status != SupplierInvoiceStatus.Cancelled)
             .Select(i => new { i.NetAmount, i.VatAmount }).ToListAsync(ct);
         var expenses = await db.Expenses.AsNoTracking()
             .Where(e => e.BranchId == q.BranchId && !e.IsVoided && e.ExpenseDate >= q.From && e.ExpenseDate <= q.To)
             .Select(e => new { e.NetAmount, e.VatAmount }).ToListAsync(ct);
-        var output = sales.Sum(s => s.VatTotal);
+        var output = sales.Sum(s => s.VatTotal) + meter.Sum(m => m.VatAmount);
         var input = bills.Sum(b => b.VatAmount) + expenses.Sum(e => e.VatAmount);
-        return new VatReportDto(q.From, q.To, sales.Sum(s => s.NetTotal), output, bills.Sum(b => b.NetAmount), bills.Sum(b => b.VatAmount),
+        return new VatReportDto(q.From, q.To, sales.Sum(s => s.NetTotal) + meter.Sum(m => m.NetAmount), output, bills.Sum(b => b.NetAmount), bills.Sum(b => b.VatAmount),
             expenses.Sum(e => e.NetAmount), expenses.Sum(e => e.VatAmount), input, output - input,
             sales.Count(s => s.Kind == InvoiceKind.Simplified), sales.Count(s => s.Kind == InvoiceKind.Standard));
     }
 
-    private async Task CheckAsync(ReportQuery q, CancellationToken ct)
+    internal static async Task CheckAsync(IBranchAccessService access, ReportQuery q, CancellationToken ct)
     {
         await access.EnsureAccessAsync(q.BranchId, ct);
         if (q.To < q.From) throw new BusinessRuleException("The end date is before the start date.");

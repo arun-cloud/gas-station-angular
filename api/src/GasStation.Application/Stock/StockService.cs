@@ -29,6 +29,8 @@ public sealed class StockService(
             join i in db.SaleInvoices.AsNoTracking() on l.InvoiceId equals i.Id
             where tankIds.Contains(l.TankId) && i.Status == InvoiceStatus.Completed && i.IssuedAt >= since
             select new { l.TankId, l.Quantity, i.IssuedAt }).ToListAsync(ct);
+        sales.AddRange((await db.MeterSales.AsNoTracking().Where(m => tankIds.Contains(m.TankId) && m.SoldAt >= since).ToListAsync(ct))
+            .Select(m => new { m.TankId, m.Quantity, IssuedAt = m.SoldAt }));
         var settings = await BusinessDay.LoadSettingsAsync(db, ct);
         var today = BusinessDay.Of(now, settings.TimeZone, settings.BusinessDayCutoff);
 
@@ -75,6 +77,12 @@ public sealed class StockService(
         var at = r.MeasuredAt?.ToUniversalTime() ?? now;
         if (at > now.AddMinutes(5)) throw new BusinessRuleException("A dip cannot be dated in the future.");
 
+        // With shift totals, sales leave the book only when the shift closes, so a dip inside a shift has nothing right to compare with.
+        var totalsBranch = await UsesShiftTotalsAsync(tank.BranchId, ct);
+        if (await db.Shifts.AnyAsync(s => s.BranchId == tank.BranchId && s.OpenedAt < at
+                && ((s.Status == ShiftStatus.Open && totalsBranch) || (s.CardTotal != null && s.ClosedAt > at)), ct))
+            throw new BusinessRuleException("Dip the tanks between two shifts: after closing one and before opening the next.");
+
         // Book stock at the dip moment: current book minus sales and deliveries booked since then.
         var book = tank.CurrentLevel;
         if (at < now.AddMinutes(-1))
@@ -82,6 +90,7 @@ public sealed class StockService(
             var soldSince = (await db.SaleInvoiceLines.AsNoTracking()
                 .Where(l => l.TankId == tank.Id && db.SaleInvoices.Any(i => i.Id == l.InvoiceId && i.Status == InvoiceStatus.Completed && i.IssuedAt > at))
                 .Select(l => l.Quantity).ToListAsync(ct)).Sum();
+            soldSince += (await db.MeterSales.AsNoTracking().Where(m => m.TankId == tank.Id && m.SoldAt > at).Select(m => m.Quantity).ToListAsync(ct)).Sum();
             var receivedSince = (await db.FuelDeliveries.AsNoTracking()
                 .Where(d => d.TankId == tank.Id && d.DeliveredAt > at).Select(d => d.ReceivedLitres).ToListAsync(ct)).Sum();
             book = book + soldSince - receivedSince;
@@ -121,7 +130,10 @@ public sealed class StockService(
         await access.EnsureAccessAsync(tank.BranchId, ct);
         if (!tank.IsActive) throw new BusinessRuleException("This tank is inactive.");
         var received = Vat.Litres(r.ReceivedLitres);
-        if (tank.CurrentLevel + received > tank.Capacity * 1.02m)
+        // During a shift-totals shift the book still counts fuel already sold, so the check would refuse real deliveries.
+        var bookLags = await UsesShiftTotalsAsync(tank.BranchId, ct)
+            && await db.Shifts.AnyAsync(s => s.BranchId == tank.BranchId && s.Status == ShiftStatus.Open, ct);
+        if (received > tank.Capacity * 1.02m || (!bookLags && tank.CurrentLevel + received > tank.Capacity * 1.02m))
             throw new BusinessRuleException($"Book stock would reach {tank.CurrentLevel + received:0} litres, above the tank's {tank.Capacity:0}. Record a dip first if book stock is wrong.");
         var note = r.DeliveryNoteNumber.Trim();
         if (await db.FuelDeliveries.AnyAsync(d => d.BranchId == tank.BranchId && d.DeliveryNoteNumber == note, ct))
@@ -168,6 +180,9 @@ public sealed class StockService(
         var supplierNames = await suppliers.GetAsync(supplierId is { } id ? [id] : [], ct);
         return Map(d, await users.GetNamesAsync(d.CreatedBy is { } by ? [by] : [], ct), supplierNames);
     }
+
+    private Task<bool> UsesShiftTotalsAsync(Guid branchId, CancellationToken ct) =>
+        db.Branches.AsNoTracking().AnyAsync(b => b.Id == branchId && b.SalesEntry == SalesEntryMode.ShiftTotals, ct);
 
     private async Task<(DateTime? From, DateTime? To)> WindowAsync(StockQuery q, CancellationToken ct)
     {

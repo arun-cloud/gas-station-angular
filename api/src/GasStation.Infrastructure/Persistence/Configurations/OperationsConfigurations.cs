@@ -17,6 +17,8 @@ public sealed class ShiftConfiguration : IEntityTypeConfiguration<Shift>
         b.Property(x => x.ExpectedCash).HasPrecision(18, 2);
         b.Property(x => x.CountedCash).HasPrecision(18, 2);
         b.Property(x => x.CashVariance).HasPrecision(18, 2);
+        b.Property(x => x.CardTotal).HasPrecision(18, 2);
+        b.Property(x => x.MeterCardAmount).HasPrecision(18, 2);
         b.Property(x => x.OpeningNotes).HasMaxLength(500);
         b.Property(x => x.ClosingNotes).HasMaxLength(500);
         b.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
@@ -31,6 +33,26 @@ public sealed class ShiftNozzleReadingConfiguration : IEntityTypeConfiguration<S
         b.HasIndex(x => new { x.ShiftId, x.NozzleId }).IsUnique();
         b.HasIndex(x => x.NozzleId);
         b.HasOne(x => x.Nozzle).WithMany().HasForeignKey(x => x.NozzleId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class MeterSaleConfiguration : IEntityTypeConfiguration<MeterSale>
+{
+    public void Configure(EntityTypeBuilder<MeterSale> b)
+    {
+        // One line per nozzle and shift; also stops two tills closing the same shift at once.
+        b.HasIndex(x => new { x.ShiftId, x.NozzleId }).IsUnique();
+        b.HasIndex(x => new { x.BranchId, x.BusinessDay });
+        b.HasIndex(x => new { x.TankId, x.SoldAt });
+        b.Property(x => x.UnitPrice).HasPrecision(18, 4);
+        b.Property(x => x.NetAmount).HasPrecision(18, 2);
+        b.Property(x => x.VatAmount).HasPrecision(18, 2);
+        b.Property(x => x.Total).HasPrecision(18, 2);
+        b.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Shift>().WithMany().HasForeignKey(x => x.ShiftId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Nozzle>().WithMany().HasForeignKey(x => x.NozzleId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Tank>().WithMany().HasForeignKey(x => x.TankId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.FuelProduct).WithMany().HasForeignKey(x => x.FuelProductId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

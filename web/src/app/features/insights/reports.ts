@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { MarginReport, SalesReport, VatReport } from '../../core/api/models';
+import { DailyReport as DailyReportData, MarginReport, SalesReport, VatReport } from '../../core/api/models';
 import { FORMAT_PIPES, Formatter } from '../../core/format/format';
 import { I18nService, TranslatePipe } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/en';
@@ -12,16 +12,17 @@ import { loadable, loadableFor } from '../../shared/ui/loadable';
 import { PageHeader } from '../../shared/ui/page-header';
 import { StateView } from '../../shared/ui/state-view';
 import { PurchasingApi } from '../purchasing/purchasing-api';
+import { DailyReport } from './daily-report';
 import { InsightsApi } from './insights-api';
-import { CsvCell, RangePreset, presetRange, rangeDays, toCsv } from './report-math';
+import { CsvCell, RangePreset, dailyCsv, presetRange, rangeDays, toCsv } from './report-math';
 
-type Tab = 'sales' | 'margin' | 'vat';
+type Tab = 'daily' | 'sales' | 'margin' | 'vat';
 const MAX_DAYS = 366;
 
-/** Sales, fuel margin and VAT for a date range, with CSV export. */
+/** Day by day, sales, fuel margin and VAT for a date range, with CSV export. */
 @Component({
   selector: 'app-reports',
-  imports: [TranslatePipe, PageHeader, StateView, BranchRequired, ColumnChart, ...FORMAT_PIPES],
+  imports: [TranslatePipe, PageHeader, StateView, BranchRequired, ColumnChart, DailyReport, ...FORMAT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reports.html',
   styleUrl: './insights.scss',
@@ -34,9 +35,9 @@ export class ReportsPage {
   protected readonly i18n = inject(I18nService);
   protected readonly session = inject(SessionStore);
 
-  protected readonly tabs: readonly Tab[] = ['sales', 'margin', 'vat'];
+  protected readonly tabs: readonly Tab[] = ['daily', 'sales', 'margin', 'vat'];
   protected readonly presets: readonly RangePreset[] = ['thisMonth', 'lastMonth', 'last30', 'thisYear'];
-  protected readonly tab = signal<Tab>('sales');
+  protected readonly tab = signal<Tab>('daily');
 
   protected readonly today = computed(() => {
     const s = this.session.settings();
@@ -58,12 +59,13 @@ export class ReportsPage {
       return b && this.tab() === t && !this.rangeError() ? { branchId: b.id, from: this.from(), to: this.to() } : null;
     };
   }
+  protected readonly daily = loadableFor(this.key('daily'), (q) => this.api.dailyReport(q));
   protected readonly sales = loadableFor(this.key('sales'), (q) => this.api.salesReport(q));
   protected readonly margin = loadableFor(this.key('margin'), (q) => this.api.marginReport(q));
   protected readonly vat = loadableFor(this.key('vat'), (q) => this.api.vatReport(q));
   protected readonly methods = loadable(() => this.purchasing.paymentMethods());
 
-  protected readonly salesEmpty = computed(() => this.sales.status() === 'ready' && !this.sales.value()?.totals.invoices);
+  protected readonly salesEmpty = computed(() => this.sales.status() === 'ready' && !this.sales.value()?.totals.litres);
   protected readonly marginEmpty = computed(() => this.margin.status() === 'ready' && !this.margin.value()?.revenue && !this.margin.value()?.expenses);
 
   protected readonly dayPoints = computed<ColumnPoint[]>(() =>
@@ -80,7 +82,7 @@ export class ReportsPage {
 
   protected currency(): string { return this.session.settings()?.currency ?? ''; }
   protected tabKey(t: Tab): TranslationKey {
-    const keys: Record<Tab, TranslationKey> = { sales: 'reports.sales', margin: 'reports.margin', vat: 'reports.vat' };
+    const keys: Record<Tab, TranslationKey> = { daily: 'reports.daily', sales: 'reports.sales', margin: 'reports.margin', vat: 'reports.vat' };
     return keys[t];
   }
   protected presetKey(p: RangePreset): TranslationKey {
@@ -105,6 +107,7 @@ export class ReportsPage {
     return this.i18n.localName({ name: f.fuelName, nameAr: f.fuelNameAr });
   }
   protected methodName(code: string): string {
+    if (code === 'CARD') return this.i18n.t('shift.cardMachine');
     const m = this.methods.value()?.find((x) => x.code === code);
     return m ? this.i18n.localName(m) : code;
   }
@@ -113,7 +116,7 @@ export class ReportsPage {
   /** Download what the current tab shows as CSV. */
   protected exportCsv(): void {
     const t = this.tab();
-    const csv = t === 'sales' ? this.salesCsv(this.sales.value()) : t === 'margin' ? this.marginCsv(this.margin.value()) : this.vatCsv(this.vat.value());
+    const csv = t === 'daily' ? this.dailyCsv(this.daily.value()) : t === 'sales' ? this.salesCsv(this.sales.value()) : t === 'margin' ? this.marginCsv(this.margin.value()) : this.vatCsv(this.vat.value());
     if (!csv) return;
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = this.doc.createElement('a');
@@ -123,6 +126,9 @@ export class ReportsPage {
     URL.revokeObjectURL(url);
   }
 
+  protected print(): void { this.doc.defaultView?.print(); }
+
+  private dailyCsv(r: DailyReportData | null): string | null { return r ? dailyCsv(r) : null; }
   private salesCsv(r: SalesReport | null): string | null {
     if (!r) return null;
     const rows: CsvCell[][] = r.days.map((d) => [d.day, d.invoices, d.litres, d.net, d.vat, d.total]);

@@ -81,3 +81,6 @@ details summary { cursor: pointer; color: var(--canopy); min-block-size: 1.5rem;
   thead th { color: var(--asphalt-muted); font-weight: 600; }
   tbody th { font-weight: 600; font-family: var(--font-body); }
   .old { color: var(--asphalt-muted); text-decoration: line-through; } }
+
+.print-only { display: none; }
+@media print { .filter-row, .tabs { display: none; } .print-only { display: block; margin-block-end: var(--s-4); } }

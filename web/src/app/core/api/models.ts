@@ -46,6 +46,9 @@ export interface UserListItem {
   createdAt: string;
 }
 
+/** EverySale: each sale at the till. ShiftTotals: sales come from the pump meters when a shift closes. */
+export type SalesEntryMode = 'EverySale' | 'ShiftTotals';
+
 export interface Branch {
   id: string;
   code: string;
@@ -61,6 +64,7 @@ export interface Branch {
   buildingNumber: string | null;
   district: string | null;
   postalCode: string | null;
+  salesEntry: SalesEntryMode;
 }
 
 export interface SaveBranch {
@@ -73,6 +77,7 @@ export interface SaveBranch {
   buildingNumber: string | null;
   district: string | null;
   postalCode: string | null;
+  salesEntry: SalesEntryMode;
 }
 
 export interface Company {
@@ -388,6 +393,8 @@ export interface ShiftReading {
   testLitres: number;
   meterLitres: number | null;
   invoicedLitres: number;
+  /** Price the meter litres are sold at; set only for shift-totals branches. */
+  unitPrice: number | null;
 }
 
 export interface ShiftCash {
@@ -426,6 +433,12 @@ export interface Shift {
   byPayment: { method: string; amount: number }[];
   drops: ShiftDrop[];
   varianceTolerance: number;
+  salesEntry: SalesEntryMode;
+  cardTotal: number | null;
+  /** Card and transfer sales already on the till, included in the card machine total. */
+  invoicedNonCash: number;
+  /** Bank account the card total goes to at close, or null when it is entered by hand. */
+  cardBankAccount: string | null;
 }
 
 export interface ShiftListItem {
@@ -817,6 +830,14 @@ export interface FuelMargin {
 export interface MarginReport {
   from: string; to: string; fuels: FuelMargin[]; revenue: number; fuelCost: number | null; grossMargin: number | null; expenses: number;
   operatingResult: number | null; costsComplete: boolean;
+}
+export interface DailyFuel { fuelProductId: string; opening: number; received: number; sold: number; adjusted: number; closing: number }
+export interface DailyRow {
+  day: string; shiftOpen: boolean; litres: number; sales: number; card: number; cash: number; cashVariance: number; expenses: number;
+  supplierPayments: number; other: number; safeOpening: number; safeClosing: number; bankOpening: number; bankClosing: number; fuels: DailyFuel[];
+}
+export interface DailyReport {
+  from: string; to: string; fuels: { id: string; code: string; name: string; nameAr: string | null; colorHex: string }[]; days: DailyRow[];
 }
 export interface VatReport {
   from: string; to: string; salesNet: number; outputVat: number; purchasesNet: number; purchasesVat: number; expensesNet: number;

@@ -162,6 +162,9 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<Guid?>("ShiftId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("SupplierPaymentId")
                         .HasColumnType("uniqueidentifier");
 
@@ -180,6 +183,8 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                     b.HasIndex("CashMovementId");
 
                     b.HasIndex("ExpenseId");
+
+                    b.HasIndex("ShiftId");
 
                     b.HasIndex("SupplierPaymentId");
 
@@ -243,6 +248,13 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                     b.Property<string>("PostalCode")
                         .HasMaxLength(5)
                         .HasColumnType("nvarchar(5)");
+
+                    b.Property<string>("SalesEntry")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("EverySale");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -1093,6 +1105,81 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                     b.ToTable("MaintenanceLogs");
                 });
 
+            modelBuilder.Entity("GasStation.Domain.Entities.MeterSale", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("BusinessDay")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FuelProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("NetAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("NozzleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<Guid>("ShiftId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("SoldAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TankId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("VatAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FuelProductId");
+
+                    b.HasIndex("NozzleId");
+
+                    b.HasIndex("BranchId", "BusinessDay");
+
+                    b.HasIndex("ShiftId", "NozzleId")
+                        .IsUnique();
+
+                    b.HasIndex("TankId", "SoldAt");
+
+                    b.ToTable("MeterSales");
+                });
+
             modelBuilder.Entity("GasStation.Domain.Entities.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1692,6 +1779,10 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("BusinessDay")
                         .HasColumnType("date");
 
+                    b.Property<decimal?>("CardTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal?>("CashVariance")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -1717,6 +1808,10 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal?>("ExpectedCash")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("MeterCardAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -2669,6 +2764,11 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ExpenseId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("GasStation.Domain.Entities.Shift", null)
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("GasStation.Domain.Entities.SupplierPayment", null)
                         .WithMany()
                         .HasForeignKey("SupplierPaymentId")
@@ -2873,6 +2973,41 @@ namespace GasStation.Infrastructure.Persistence.Migrations
                     b.Navigation("Dispenser");
 
                     b.Navigation("Tank");
+                });
+
+            modelBuilder.Entity("GasStation.Domain.Entities.MeterSale", b =>
+                {
+                    b.HasOne("GasStation.Domain.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GasStation.Domain.Entities.FuelProduct", "FuelProduct")
+                        .WithMany()
+                        .HasForeignKey("FuelProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GasStation.Domain.Entities.Nozzle", null)
+                        .WithMany()
+                        .HasForeignKey("NozzleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GasStation.Domain.Entities.Shift", null)
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GasStation.Domain.Entities.Tank", null)
+                        .WithMany()
+                        .HasForeignKey("TankId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FuelProduct");
                 });
 
             modelBuilder.Entity("GasStation.Domain.Entities.Notification", b =>

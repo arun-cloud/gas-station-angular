@@ -68,6 +68,11 @@ Shape: 10px radius on controls, 14px on cards, pill-shaped status badges.
   browser.
 - Below 52rem the sidebar becomes a slide-in drawer.
 
+- Close shift draws each opening reading as the counter wheels on the pump (part litres on soft green), so staff can
+  compare it with the pump digit by digit. A heavier rule separates one pump from the next.
+- The daily report shows card and cash as one bar, because together they make up the takings.
+- Section names in the sidebar are in sentence case like all other text.
+
 ## Accessibility
 
 - Text colours meet 4.5:1 on their backgrounds; field edges and the focus ring meet 3:1.

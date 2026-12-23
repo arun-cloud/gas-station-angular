@@ -29,6 +29,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<InvoiceSequence> InvoiceSequences => Set<InvoiceSequence>();
     public DbSet<Shift> Shifts => Set<Shift>();
     public DbSet<ShiftNozzleReading> ShiftNozzleReadings => Set<ShiftNozzleReading>();
+    public DbSet<MeterSale> MeterSales => Set<MeterSale>();
     public DbSet<CashMovement> CashMovements => Set<CashMovement>();
     public DbSet<MaintenanceLog> MaintenanceLogs => Set<MaintenanceLog>();
     public DbSet<TankDip> TankDips => Set<TankDip>();

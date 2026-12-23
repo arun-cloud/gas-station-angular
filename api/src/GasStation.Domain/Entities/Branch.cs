@@ -2,6 +2,15 @@ using GasStation.Domain.Common;
 
 namespace GasStation.Domain.Entities;
 
+/// <summary>How a branch records its fuel sales.</summary>
+public enum SalesEntryMode
+{
+    /// <summary>Every sale is entered at the till and gets its own invoice.</summary>
+    EverySale = 0,
+    /// <summary>Litres not invoiced at the till become sales when the shift closes, from the pump meters.</summary>
+    ShiftTotals = 1,
+}
+
 public class Branch : AuditableEntity
 {
     public Guid CompanyId { get; set; }
@@ -20,6 +29,7 @@ public class Branch : AuditableEntity
     /// <summary>National address postal code (5 digits).</summary>
     public string? PostalCode { get; set; }
     public string? Phone { get; set; }
+    public SalesEntryMode SalesEntry { get; set; } = SalesEntryMode.EverySale;
     public bool IsActive { get; set; } = true;
 
     public ICollection<UserBranch> UserBranches { get; set; } = new List<UserBranch>();

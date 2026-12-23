@@ -51,3 +51,26 @@ h2 { font-size: var(--step-1); }
 .meters { th, td { padding-inline: var(--s-3); } }
 .cell-in { min-inline-size: 7rem; max-inline-size: 8.5rem; }
 .cell-in--small { min-inline-size: 4rem; max-inline-size: 5rem; }
+
+/* Shift totals: meters, then money and the check side by side. */
+.cell--main .val { color: var(--canopy); font-size: clamp(2.2rem, 4vw, 3rem); }
+.step { margin-block-end: var(--s-5); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: var(--s-5); align-items: start; }
+.card { background: var(--lane); border: 1px solid var(--kerb); border-radius: var(--radius-panel); box-shadow: var(--shadow-card); padding: var(--s-5); }
+.money-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: var(--s-4); }
+.ledger--flat { border: 0; margin-block-start: var(--s-3); div { padding-inline: 0; } }
+.bad { color: var(--halt); font-weight: 600; }
+
+/* The opening reading looks like the counter on the pump, so staff can compare digit by digit. */
+.drums { display: inline-flex; border: 1px solid var(--kerb-strong); border-radius: 4px; overflow: hidden; background: var(--lane);
+  i { inline-size: 1.15rem; padding-block: 0.2rem; text-align: center; font-style: normal; font-weight: 600; line-height: 1.2; }
+  i + i { border-inline-start: 1px solid var(--kerb); }
+  .part { background: var(--canopy-soft); color: var(--canopy-strong); } }
+.pump-start > * { border-block-start: 2px solid var(--kerb-strong); }
+/* On a phone the closing box must be in reach without scrolling the table sideways. */
+@media (max-width: 40rem) {
+  .drums i { inline-size: 0.72rem; font-size: var(--step--1); }
+  .drums { vertical-align: middle; }
+  .meters th, .meters td { padding-inline: var(--s-2); }
+  .meters th[scope='row'] { white-space: normal; min-inline-size: 5.5rem; }
+}

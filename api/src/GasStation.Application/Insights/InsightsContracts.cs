@@ -80,6 +80,21 @@ public sealed record ReportQuery
     public DateOnly To { get; init; }
 }
 
+/// <summary>Book stock of one fuel over one business day. Adjusted is what dips with "reset book" added or removed.</summary>
+public sealed record DailyFuelDto(Guid FuelProductId, decimal Opening, decimal Received, decimal Sold, decimal Adjusted, decimal Closing);
+/// <summary>One business day: sales, money and closing balances. Other is every safe or bank line not shown elsewhere.</summary>
+public sealed record DailyRowDto(
+    DateOnly Day, bool ShiftOpen, decimal Litres, decimal Sales, decimal Card, decimal Cash, decimal CashVariance, decimal Expenses,
+    decimal SupplierPayments, decimal Other, decimal SafeOpening, decimal SafeClosing, decimal BankOpening, decimal BankClosing,
+    IReadOnlyList<DailyFuelDto> Fuels);
+public sealed record DailyFuelNameDto(Guid Id, string Code, string Name, string? NameAr, string ColorHex);
+public sealed record DailyReportDto(DateOnly From, DateOnly To, IReadOnlyList<DailyFuelNameDto> Fuels, IReadOnlyList<DailyRowDto> Days);
+
+public interface IDailyReportService
+{
+    Task<DailyReportDto> GetAsync(ReportQuery query, CancellationToken ct = default);
+}
+
 public interface IReportService
 {
     Task<SalesReportDto> SalesAsync(ReportQuery query, CancellationToken ct = default);

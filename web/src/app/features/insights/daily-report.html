@@ -1,0 +1,133 @@
+<section class="board" [attr.aria-label]="'reports.daily' | t">
+  <div class="cell">
+    <span class="lbl">{{ 'reports.takings' | t }} <small>{{ currency() }}</small></span>
+    <span class="val num" dir="ltr">{{ totals().sales | money }}</span>
+  </div>
+  <div class="cell">
+    <span class="lbl">{{ 'reports.litresSold' | t }}</span>
+    <span class="val val--small num" dir="ltr">{{ totals().litres | litres: 0 }}</span>
+  </div>
+  <div class="cell split">
+    <div class="split-row">
+      <div><span class="lbl"><i class="key key--card" aria-hidden="true"></i>{{ 'reports.card' | t }}</span><span class="val val--small num" dir="ltr">{{ totals().card | money: 0 }}</span></div>
+      <div><span class="lbl"><i class="key key--cash" aria-hidden="true"></i>{{ 'reports.cash' | t }}</span><span class="val val--small num" dir="ltr">{{ totals().cash | money: 0 }}</span></div>
+    </div>
+    @if (cardShare() !== null) { <div class="split-bar" aria-hidden="true"><span [style.inline-size.%]="cardShare()"></span></div> }
+  </div>
+</section>
+
+<section class="panel chart-panel">
+  <div class="panel-h">
+    <h2>{{ 'reports.dailyTakings' | t }}</h2>
+    <span class="hint">{{ 'reports.chartHint' | t: { cur: currency() } }}</span>
+  </div>
+  <app-column-chart [points]="points()" [highlight]="today()" [caption]="'reports.dailyTakings' | t" [labelEvery]="labelEvery()" />
+</section>
+
+<h2 class="sec-h">{{ 'reports.byDay' | t }}</h2>
+@if (days().length) {
+  <div class="table-wrap">
+    <table class="data days">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'reports.day' | t }}</th>
+          @for (f of report().fuels; track f.id) { <th scope="col" class="end">{{ i18n.localName(f) }}</th> }
+          <th scope="col" class="end">{{ 'reports.takings' | t }}</th>
+          <th scope="col" class="end">{{ 'reports.card' | t }}</th>
+          <th scope="col" class="end">{{ 'reports.cash' | t }}</th>
+          <th scope="col" class="end">{{ 'reports.expenses' | t }}</th>
+          <th scope="col" class="end">{{ 'reports.safeClose' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (d of days(); track d.day; let i = $index) {
+          @let open = openDay() === d.day;
+          <tr [class.open]="open" [class.older]="older(i)">
+            <td>
+              <button type="button" class="day-btn" [attr.aria-expanded]="open" [attr.aria-controls]="open ? 'day-' + d.day : null" (click)="toggle(d)">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg><bdi class="num">{{ d.day | d }}</bdi>
+              </button>
+            </td>
+            @for (f of report().fuels; track f.id) { <td class="end num" dir="ltr">{{ fuel(d, f.id)?.sold ?? 0 | litres: 0 }}</td> }
+            <td class="end num" dir="ltr">{{ d.sales | money }}</td>
+            <td class="end num" dir="ltr">{{ d.card | money }}</td>
+            <td class="end num" dir="ltr">{{ d.cash | money }}</td>
+            <td class="end num" dir="ltr">{{ d.expenses | money }}</td>
+            <td class="end num" dir="ltr" [class.neg]="d.safeClosing < 0">{{ d.safeClosing | money }}</td>
+          </tr>
+          @if (open) {
+            <tr class="detail" [class.older]="older(i)" [id]="'day-' + d.day">
+              <td [attr.colspan]="6 + report().fuels.length">
+                <div class="fit">
+                <div class="boxes">
+                  <section class="box">
+                    <h3>{{ 'reports.fuelLitres' | t }}</h3>
+                    <table class="mini">
+                      <thead>
+                        <tr>
+                          <td></td>
+                          @for (f of report().fuels; track f.id) {
+                            <th scope="col" class="end"><span class="swatch" [style.background]="f.colorHex" aria-hidden="true"></span> {{ i18n.localName(f) }}</th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr><th scope="row">{{ 'reports.stockOpen' | t }}</th>@for (f of d.fuels; track f.fuelProductId) { <td class="end num" dir="ltr" [class.neg]="f.opening < 0">{{ f.opening | litres: 0 }}</td> }</tr>
+                        <tr><th scope="row">{{ 'reports.stockIn' | t }}</th>@for (f of d.fuels; track f.fuelProductId) { <td class="end num" dir="ltr">{{ f.received | litres: 0 }}</td> }</tr>
+                        <tr><th scope="row">{{ 'reports.stockSold' | t }}</th>@for (f of d.fuels; track f.fuelProductId) { <td class="end num" dir="ltr">{{ minus(f.sold) | litres: 0 }}</td> }</tr>
+                        @if (hasAdjusted(d)) {
+                          <tr><th scope="row">{{ 'reports.stockAdjusted' | t }}</th>@for (f of d.fuels; track f.fuelProductId) { <td class="end num" dir="ltr">{{ f.adjusted | litres: 0 }}</td> }</tr>
+                        }
+                        <tr class="sum"><th scope="row">{{ 'reports.stockClose' | t }}</th>@for (f of d.fuels; track f.fuelProductId) { <td class="end num" dir="ltr" [class.neg]="f.closing < 0">{{ f.closing | litres: 0 }}</td> }</tr>
+                      </tbody>
+                    </table>
+                  </section>
+                  <section class="box">
+                    <h3>{{ 'reports.money' | t }} <small>{{ currency() }}</small></h3>
+                    <dl>
+                      <div><dt>{{ 'reports.card' | t }}</dt><dd class="num" dir="ltr">{{ d.card | money }}</dd></div>
+                      <div><dt>{{ 'reports.cash' | t }}</dt><dd class="num" dir="ltr">{{ d.cash | money }}</dd></div>
+                      @if (d.cashVariance) { <div><dt>{{ (d.cashVariance < 0 ? 'shift.short' : 'shift.over') | t }}</dt><dd class="num" dir="ltr" [class.neg]="d.cashVariance < 0">{{ d.cashVariance | money }}</dd></div> }
+                      <div><dt>{{ 'reports.expenses' | t }}</dt><dd class="num" dir="ltr">{{ minus(d.expenses) | money }}</dd></div>
+                      <div><dt>{{ 'reports.paidSuppliers' | t }}</dt><dd class="num" dir="ltr">{{ minus(d.supplierPayments) | money }}</dd></div>
+                      @if (d.other) { <div><dt>{{ 'reports.otherMoney' | t }}</dt><dd class="num" dir="ltr">{{ d.other | money }}</dd></div> }
+                    </dl>
+                  </section>
+                  <section class="box">
+                    <h3>{{ 'reports.balances' | t }} <small>{{ currency() }}</small></h3>
+                    <dl>
+                      <div><dt>{{ 'reports.safeStart' | t }}</dt><dd class="num" dir="ltr">{{ d.safeOpening | money }}</dd></div>
+                      <div class="sum"><dt>{{ 'reports.safeEnd' | t }}</dt><dd class="num" dir="ltr">{{ d.safeClosing | money }}</dd></div>
+                      <div><dt>{{ 'reports.bankStart' | t }}</dt><dd class="num" dir="ltr">{{ d.bankOpening | money }}</dd></div>
+                      <div class="sum"><dt>{{ 'reports.bankEnd' | t }}</dt><dd class="num" dir="ltr">{{ d.bankClosing | money }}</dd></div>
+                    </dl>
+                  </section>
+                </div>
+                @if (d.shiftOpen) { <p class="notice">{{ 'reports.shiftStillOpen' | t }}</p> }
+                @if (belowZero(d); as names) { <p class="notice">{{ 'reports.stockBelowZero' | t: { fuel: names } }}</p> }
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>{{ 'reports.total' | t }}</td>
+          @for (f of report().fuels; track f.id) { <td class="end num" dir="ltr">{{ totals().sold[f.id] ?? 0 | litres: 0 }}</td> }
+          <td class="end num" dir="ltr">{{ totals().sales | money }}</td>
+          <td class="end num" dir="ltr">{{ totals().card | money }}</td>
+          <td class="end num" dir="ltr">{{ totals().cash | money }}</td>
+          <td class="end num" dir="ltr">{{ totals().expenses | money }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  @if (hiddenCount() > 0) {
+    <p class="more"><button type="button" class="btn btn--quiet btn--small" (click)="showAll.set(true)">{{ 'reports.showEarlier' | t: { n: hiddenCount() } }}</button></p>
+  }
+} @else {
+  <p class="panel muted">{{ 'reports.noActivity' | t }}</p>
+}
+<p class="hint foot-hint">{{ 'reports.dailyHow' | t }}</p>

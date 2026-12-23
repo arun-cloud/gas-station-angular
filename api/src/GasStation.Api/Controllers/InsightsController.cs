@@ -56,8 +56,11 @@ public sealed class NotificationsController(INotificationService notifications, 
 [ApiController]
 [Route("api/reports")]
 [Authorize(Policy = Policies.ManagerOrAdmin)]
-public sealed class ReportsController(IReportService reports) : ControllerBase
+public sealed class ReportsController(IReportService reports, IDailyReportService daily) : ControllerBase
 {
+    [HttpGet("daily")]
+    public Task<DailyReportDto> Daily([FromQuery] ReportQuery query, CancellationToken ct) => daily.GetAsync(query, ct);
+
     [HttpGet("sales")]
     public Task<SalesReportDto> Sales([FromQuery] ReportQuery query, CancellationToken ct) => reports.SalesAsync(query, ct);
 
