@@ -64,6 +64,12 @@
       <input id="b-address" class="input" formControlName="address" />
     </div>
     <fieldset class="nat-address">
+      <legend>{{ 'branches.salesEntry' | t }}</legend>
+      <label class="check"><input type="radio" formControlName="salesEntry" value="EverySale" /> {{ 'branches.everySale' | t }}</label>
+      <label class="check"><input type="radio" formControlName="salesEntry" value="ShiftTotals" aria-describedby="b-totals-hint" /> {{ 'branches.shiftTotals' | t }}</label>
+      <p class="hint" id="b-totals-hint">{{ 'branches.shiftTotalsHint' | t }}</p>
+    </fieldset>
+    <fieldset class="nat-address">
       <legend>{{ 'branches.nationalAddress' | t }}</legend>
       <p class="hint">{{ 'branches.nationalAddressHint' | t }}</p>
       <div class="field">

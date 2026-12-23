@@ -34,6 +34,11 @@ public class Shift : AuditableEntity, IBranchScoped
     /// <summary>Counted − expected. Positive is over, negative is short.</summary>
     public decimal? CashVariance { get; set; }
 
+    /// <summary>Card machine total typed at close. Set only when the shift's sales came from the meters.</summary>
+    public decimal? CardTotal { get; set; }
+    /// <summary>The part of <see cref="CardTotal"/> that paid for meter sales (the rest paid till invoices).</summary>
+    public decimal? MeterCardAmount { get; set; }
+
     public string? OpeningNotes { get; set; }
     public string? ClosingNotes { get; set; }
 
@@ -53,8 +58,30 @@ public class ShiftNozzleReading
     public decimal TestLitres { get; set; }
     /// <summary>Closing − opening − test, stored at close.</summary>
     public decimal? MeterLitres { get; set; }
-    /// <summary>Litres invoiced on this nozzle during the shift, stored at close.</summary>
+    /// <summary>Litres recorded as sales on this nozzle (till invoices plus meter sales), stored at close.</summary>
     public decimal? InvoicedLitres { get; set; }
+}
+
+/// <summary>
+/// Fuel sold on one nozzle in a shift that was not invoiced at the till: meter litres less invoiced litres, booked when
+/// the shift closes at a branch that enters shift totals. Not a tax invoice, so nothing is sent to ZATCA.
+/// </summary>
+public class MeterSale : AuditableEntity, IBranchScoped
+{
+    public Guid BranchId { get; set; }
+    public Guid ShiftId { get; set; }
+    /// <summary>The shift's business day, so a night shift counts on the day it started.</summary>
+    public DateOnly BusinessDay { get; set; }
+    public DateTime SoldAt { get; set; }
+    public Guid NozzleId { get; set; }
+    public Guid TankId { get; set; }
+    public Guid FuelProductId { get; set; }
+    public FuelProduct? FuelProduct { get; set; }
+    public decimal Quantity { get; set; }
+    public decimal UnitPrice { get; set; }
+    public decimal NetAmount { get; set; }
+    public decimal VatAmount { get; set; }
+    public decimal Total { get; set; }
 }
 
 public enum CashMovementKind

@@ -1,16 +1,19 @@
 using FluentValidation;
 using GasStation.Application.Common;
+using GasStation.Domain.Entities;
 
 namespace GasStation.Application.Branches;
 
 public sealed record BranchDto(
     Guid Id, string Code, string Name, string? NameAr, string? Address, string? City, string? Phone,
     bool IsActive, DateTime CreatedAt, DateTime UpdatedAt,
-    string? BuildingNumber = null, string? District = null, string? PostalCode = null);
+    string? BuildingNumber = null, string? District = null, string? PostalCode = null,
+    SalesEntryMode SalesEntry = SalesEntryMode.EverySale);
 
 public sealed record SaveBranchRequest(
     string Code, string Name, string? NameAr, string? Address, string? City, string? Phone,
-    string? BuildingNumber = null, string? District = null, string? PostalCode = null);
+    string? BuildingNumber = null, string? District = null, string? PostalCode = null,
+    SalesEntryMode? SalesEntry = null);
 
 public sealed record BranchQuery : PageQuery
 {
@@ -44,5 +47,6 @@ public sealed class SaveBranchRequestValidator : AbstractValidator<SaveBranchReq
         RuleFor(x => x.District).MaximumLength(100);
         RuleFor(x => x.PostalCode).Matches("^[0-9]{5}$").When(x => !string.IsNullOrWhiteSpace(x.PostalCode))
             .WithMessage("Postal code is 5 digits.");
+        RuleFor(x => x.SalesEntry).IsInEnum();
     }
 }

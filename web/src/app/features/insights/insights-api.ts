@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../core/api/api.service';
 import {
-  AppNotification, AuditLogEntry, BranchDashboard, BranchOverview, MarginReport, PagedResult, SalesReport, UnreadCount, VatReport, ZatcaCompliance,
+  AppNotification, AuditLogEntry, BranchDashboard, BranchOverview, DailyReport, MarginReport, PagedResult, SalesReport, UnreadCount, VatReport, ZatcaCompliance,
 } from '../../core/api/models';
 
 export interface AuditFilter {
@@ -28,6 +28,7 @@ export class InsightsApi {
   markAllRead(branchId: string): Observable<void> { return this.api.post<void>(`/api/notifications/read-all?branchId=${branchId}`, {}); }
   scan(branchId: string): Observable<void> { return this.api.post<void>(`/api/notifications/scan?branchId=${branchId}`, {}); }
 
+  dailyReport(q: ReportRange): Observable<DailyReport> { return this.api.get<DailyReport>('/api/reports/daily', { ...q }); }
   salesReport(q: ReportRange): Observable<SalesReport> { return this.api.get<SalesReport>('/api/reports/sales', { ...q }); }
   marginReport(q: ReportRange): Observable<MarginReport> { return this.api.get<MarginReport>('/api/reports/margin', { ...q }); }
   vatReport(q: ReportRange): Observable<VatReport> { return this.api.get<VatReport>('/api/reports/vat', { ...q }); }

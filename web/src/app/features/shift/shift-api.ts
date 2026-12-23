@@ -27,7 +27,7 @@ export class ShiftApi {
   drop(id: string, amount: number, reference: string | null, note: string | null): Observable<Shift> {
     return this.api.post<Shift>(`/api/shifts/${id}/drops`, { amount, reference, note });
   }
-  close(id: string, countedCash: number, notes: string | null, readings: ClosingReading[]): Observable<Shift> {
-    return this.api.post<Shift>(`/api/shifts/${id}/close`, { countedCash, notes, readings });
+  close(id: string, countedCash: number, notes: string | null, readings: ClosingReading[], cardTotal: number | null = null): Observable<Shift> {
+    return this.api.post<Shift>(`/api/shifts/${id}/close`, { countedCash, notes, readings, cardTotal });
   }
 }

@@ -18,8 +18,10 @@
             <th scope="col" class="end">{{ 'shift.closing' | t }}</th>
             <th scope="col" class="end">{{ 'shift.test' | t }}</th>
             <th scope="col" class="end">{{ 'shift.meterLitres' | t }}</th>
-            <th scope="col" class="end">{{ 'shift.invoiced' | t }}</th>
-            <th scope="col" class="end">{{ 'shift.unbilled' | t }}</th>
+            @if (s.salesEntry === 'EverySale') {
+              <th scope="col" class="end">{{ 'shift.invoiced' | t }}</th>
+              <th scope="col" class="end">{{ 'shift.unbilled' | t }}</th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -32,8 +34,10 @@
               <td class="end num">{{ r.closingReading !== null ? (r.closingReading | litres: 2) : '—' }}</td>
               <td class="end num">{{ r.testLitres | litres: 2 }}</td>
               <td class="end num">{{ r.meterLitres !== null ? (r.meterLitres | litres: 2) : '—' }}</td>
-              <td class="end num">{{ r.invoicedLitres | litres: 2 }}</td>
-              <td class="end num" [class.warn]="gap !== null && gap !== 0">{{ gap !== null ? (gap | litres: 2) : '—' }}</td>
+              @if (s.salesEntry === 'EverySale') {
+                <td class="end num">{{ r.invoicedLitres | litres: 2 }}</td>
+                <td class="end num" [class.warn]="gap !== null && gap !== 0">{{ gap !== null ? (gap | litres: 2) : '—' }}</td>
+              }
             </tr>
           }
         </tbody>

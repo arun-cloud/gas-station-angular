@@ -48,6 +48,11 @@ public sealed class ExpenseService(IAppDbContext db, IBranchAccessService access
         var date = r.ExpenseDate ?? today;
         if (date > today) throw new BusinessRuleException("An expense cannot be dated in the future.");
 
+        // The money leaves on the expense's own day, so back-dated expenses land on the right day in the safe and bank books.
+        var settings = await BusinessDay.LoadSettingsAsync(db, ct);
+        var paidAt = date == today ? clock.GetUtcNow().UtcDateTime
+            : BusinessDay.Window(date, settings.TimeZone, settings.BusinessDayCutoff).EndUtc.AddSeconds(-1);
+
         var total = Vat.Money(r.Total);
         var vat = Vat.Money(r.VatAmount);
         var e = new Expense
@@ -63,7 +68,7 @@ public sealed class ExpenseService(IAppDbContext db, IBranchAccessService access
             e.BankAccountId = accId;
             db.BankEntries.Add(new BankEntry
             {
-                BranchId = r.BranchId, BankAccountId = accId, Kind = BankEntryKind.Expense, Amount = -total, OccurredAt = clock.GetUtcNow().UtcDateTime,
+                BranchId = r.BranchId, BankAccountId = accId, Kind = BankEntryKind.Expense, Amount = -total, OccurredAt = paidAt,
                 Reference = e.Reference, Note = Clip(e.Description, 300), ExpenseId = e.Id,
             });
         }
@@ -73,7 +78,7 @@ public sealed class ExpenseService(IAppDbContext db, IBranchAccessService access
             if (total > safe) throw new BusinessRuleException($"The safe holds {safe:0.00}; record this expense as paid by bank.");
             db.CashMovements.Add(new CashMovement
             {
-                BranchId = r.BranchId, Kind = CashMovementKind.Expense, Amount = -total, OccurredAt = clock.GetUtcNow().UtcDateTime,
+                BranchId = r.BranchId, Kind = CashMovementKind.Expense, Amount = -total, OccurredAt = paidAt,
                 Reference = e.Reference, Note = e.Description,
             });
         }

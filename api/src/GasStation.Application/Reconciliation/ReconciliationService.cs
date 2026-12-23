@@ -135,6 +135,9 @@ public sealed class ReconciliationService(
             .Join(db.SaleInvoices.AsNoTracking().Where(i => i.Status == InvoiceStatus.Completed && i.IssuedAt > earliest && i.IssuedAt < end),
                 l => l.InvoiceId, i => i.Id, (l, i) => new { l.TankId, i.IssuedAt, l.Quantity })
             .ToListAsync(ct);
+        sold.AddRange((await db.MeterSales.AsNoTracking()
+                .Where(m => tankIds.Contains(m.TankId) && m.SoldAt > earliest && m.SoldAt < end).ToListAsync(ct))
+            .Select(m => new { m.TankId, IssuedAt = m.SoldAt, m.Quantity }));
         var delivered = await db.FuelDeliveries.AsNoTracking()
             .Where(d => tankIds.Contains(d.TankId) && d.DeliveredAt > earliest && d.DeliveredAt < end)
             .Select(d => new { d.TankId, d.DeliveredAt, d.ReceivedLitres }).ToListAsync(ct);

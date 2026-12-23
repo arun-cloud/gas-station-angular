@@ -34,6 +34,8 @@ public sealed class BankEntryConfiguration : IEntityTypeConfiguration<BankEntry>
         b.HasOne<SupplierPayment>().WithMany().HasForeignKey(x => x.SupplierPaymentId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Expense>().WithMany().HasForeignKey(x => x.ExpenseId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<BranchTransfer>().WithMany().HasForeignKey(x => x.BranchTransferId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.ShiftId);
+        b.HasOne<Shift>().WithMany().HasForeignKey(x => x.ShiftId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<CashMovement>().WithMany().HasForeignKey(x => x.CashMovementId).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -97,3 +97,13 @@ Each line can be changed later; the "why" says what to weigh if you do.
 | 90 | Card settlements are entered by hand in the bank book | No bank or card-acquirer integration yet. |
 | 91 | Supplier payments can't be voided yet | Voiding must reverse allocations, the ledger entry and any bill-payment transfer; left for a later change. Correct with a bank or cash entry meanwhile. |
 | 92 | Phase10Treasury `Down` is lossy; Sqlite demo DB must be recreated | Down keeps only the biggest allocation of each payment. The demo mode uses EnsureCreated, which won't add new tables to an old file. |
+| 93 | Sales entry is a branch setting (`Branch.SalesEntry`) | `EverySale` (default) or `ShiftTotals`. A closed shift keeps the mode it was closed in; an open one follows the branch. |
+| 94 | Meter sales are not tax invoices | `MeterSale` rows, one per nozzle at shift close, cover meter litres less till-invoiced litres. Nothing goes to ZATCA; the branch must issue customer invoices elsewhere. |
+| 95 | Meter sales use the price in force when the shift opened | Current price if none was set then. A price change should be made between two shifts. |
+| 96 | Card machine total is required in shift-totals branches | 0 is allowed. It includes till card/transfer sales and can't be more than the fuel sold. Expected cash = float + sales - card - drops. |
+| 97 | Card total goes to the bank book by itself | Only when the branch has exactly one active bank account; otherwise it is entered by hand (D-90). |
+| 98 | Night shifts count on the day they started | Sales use the shift's business day. Safe and bank lines use the real time of the close. |
+| 99 | No dips inside a shift-totals shift | Book stock is not up to date until the close, so dips are taken between shifts. Cash drops and deliveries are not limited by it. |
+| 100 | Expenses leave the safe or bank on the expense date | End of that business day when back-dated, so daily balances agree. |
+| 101 | Closed shifts can't be corrected yet | A wrong meter, card or cash figure needs a stock, bank or safe adjustment. Reopening is left for a later change. |
+| 102 | Daily report stock is worked backwards | From the current level of active tanks through sales, deliveries and dip corrections; past levels are not stored. |

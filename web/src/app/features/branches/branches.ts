@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiService, toProblem } from '../../core/api/api.service';
-import { Branch, PagedResult, SaveBranch } from '../../core/api/models';
+import { Branch, PagedResult, SalesEntryMode, SaveBranch } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService, TranslatePipe } from '../../core/i18n/i18n.service';
 import { FieldError } from '../../shared/ui/field-error';
@@ -51,6 +51,7 @@ export class Branches {
     buildingNumber: ['', Validators.pattern(/^[0-9]{4}$/)],
     district: ['', Validators.maxLength(100)],
     postalCode: ['', Validators.pattern(/^[0-9]{5}$/)],
+    salesEntry: ['EverySale' as SalesEntryMode],
   });
 
   protected readonly sheetTitle = computed(() => {
@@ -66,7 +67,7 @@ export class Branches {
 
   protected openEdit(b: Branch): void {
     this.form.reset({ code: b.code, name: b.name, nameAr: b.nameAr ?? '', city: b.city ?? '', address: b.address ?? '', phone: b.phone ?? '',
-      buildingNumber: b.buildingNumber ?? '', district: b.district ?? '', postalCode: b.postalCode ?? '' });
+      buildingNumber: b.buildingNumber ?? '', district: b.district ?? '', postalCode: b.postalCode ?? '', salesEntry: b.salesEntry });
     this.open(b);
   }
 
@@ -77,7 +78,7 @@ export class Branches {
     const body: SaveBranch = {
       code: v.code.trim(), name: v.name.trim(), nameAr: nullIfEmpty(v.nameAr), city: nullIfEmpty(v.city),
       address: nullIfEmpty(v.address), phone: nullIfEmpty(v.phone),
-      buildingNumber: nullIfEmpty(v.buildingNumber), district: nullIfEmpty(v.district), postalCode: nullIfEmpty(v.postalCode),
+      buildingNumber: nullIfEmpty(v.buildingNumber), district: nullIfEmpty(v.district), postalCode: nullIfEmpty(v.postalCode), salesEntry: v.salesEntry,
     };
     this.busy.set(true);
     const req = e === 'new' ? this.api.post<Branch>('/api/branches', body) : this.api.put<Branch>(`/api/branches/${e.id}`, body);

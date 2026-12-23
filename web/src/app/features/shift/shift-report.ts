@@ -23,6 +23,7 @@ export class ShiftReport {
   private readonly methods = loadable(() => inject(SalesApi).paymentMethods());
 
   protected methodName(code: string): string {
+    if (code === 'CARD') return this.i18n.t('shift.cardMachine');
     const m = this.methods.value()?.find((x) => x.code === code);
     return m ? this.i18n.localName(m) : code;
   }

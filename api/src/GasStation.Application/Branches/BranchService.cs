@@ -74,6 +74,7 @@ public sealed class BranchService(IAppDbContext db, IBranchAccessService access)
         b.District = string.IsNullOrWhiteSpace(r.District) ? null : r.District.Trim();
         b.PostalCode = string.IsNullOrWhiteSpace(r.PostalCode) ? null : r.PostalCode.Trim();
         b.Phone = r.Phone?.Trim();
+        if (r.SalesEntry is { } mode) b.SalesEntry = mode; // left out by older clients: keep what is set
     }
 
     private async Task EnsureCodeIsFreeAsync(string code, Guid? exceptId, CancellationToken ct)
@@ -87,5 +88,5 @@ public sealed class BranchService(IAppDbContext db, IBranchAccessService access)
 
     private static BranchDto Map(Branch b) => new(
         b.Id, b.Code, b.Name, b.NameAr, b.Address, b.City, b.Phone, b.IsActive, b.CreatedAt, b.UpdatedAt,
-        b.BuildingNumber, b.District, b.PostalCode);
+        b.BuildingNumber, b.District, b.PostalCode, b.SalesEntry);
 }

@@ -57,6 +57,7 @@ export class SalesList {
   protected fuelNames(codes: string): string {
     const all = this.fuels.value() ?? [];
     return codes.split(', ').filter(Boolean).map((c) => {
+      if (c === 'CARD') return this.i18n.t('shift.cardMachine');
       const f = all.find((x) => x.code === c);
       return f ? this.i18n.localName(f) : c;
     }).join(this.i18n.lang() === 'ar' ? '، ' : ', ');

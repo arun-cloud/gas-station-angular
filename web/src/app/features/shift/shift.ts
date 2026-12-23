@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { toProblem } from '../../core/api/api.service';
@@ -15,8 +16,9 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { Sheet } from '../../shared/ui/sheet';
 import { StateView } from '../../shared/ui/state-view';
 import { ToastService } from '../../shared/ui/toast';
+import { previewSale } from '../sales/sale-math';
 import { ShiftApi } from './shift-api';
-import { cashVariance, meterLitres, unbilledLitres } from './shift-math';
+import { cashVariance, meterLitres, meterTotals, unbilledLitres } from './shift-math';
 import { ShiftReport } from './shift-report';
 
 interface Draft {
@@ -65,6 +67,38 @@ export class ShiftPage {
     notes: ['', Validators.maxLength(500)],
   });
   private readonly counted = signal(0);
+  protected readonly totalsForm = this.fb.group({
+    cardTotal: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+    countedCash: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+    notes: ['', Validators.maxLength(500)],
+  });
+  private readonly totalsValue = toSignal(this.totalsForm.valueChanges, { initialValue: this.totalsForm.value });
+
+  /** Sales, litres and expected cash as the meters and the card total are typed (shift-totals branches). */
+  protected readonly live = computed(() => {
+    const s = this.current.value();
+    const set = this.session.settings();
+    this.drafts();
+    if (!s || !set || s.salesEntry !== 'ShiftTotals') return null;
+    const meters = new Map(s.readings.map((r) => [r.nozzleId, this.meter(r)]));
+    const v = this.totalsValue();
+    const t = meterTotals(s, meters, Number(v.cardTotal) || 0, set.vatRate, set.pricesIncludeVat);
+    const hasCash = v.countedCash !== null && v.countedCash !== undefined;
+    const variance = hasCash ? cashVariance(Number(v.countedCash), t.expected) : null;
+    return { ...t, variance, needsNote: variance !== null && Math.abs(variance) > s.varianceTolerance };
+  });
+  /** Meter litres and amounts per fuel, for the top board. */
+  protected readonly liveFuels = computed(() => {
+    const s = this.current.value();
+    this.drafts();
+    const byFuel = new Map<string, { name: string; litres: number }>();
+    for (const r of s?.readings ?? []) {
+      const f = byFuel.get(r.fuelProduct.id) ?? { name: this.i18n.localName(r.fuelProduct), litres: 0 };
+      f.litres += Math.max(0, this.meter(r) ?? 0);
+      byFuel.set(r.fuelProduct.id, f);
+    }
+    return [...byFuel.values()];
+  });
 
   constructor() {
     // Start the reading drafts from what the server holds whenever a shift loads.
@@ -93,6 +127,13 @@ export class ShiftPage {
 
   protected unbilled(r: ShiftReading): number | null {
     return unbilledLitres(r, this.meter(r));
+  }
+
+  protected amount(r: ShiftReading): number | null {
+    const m = this.meter(r);
+    const set = this.session.settings();
+    if (m === null || m < 0 || !set || !r.unitPrice) return null;
+    return previewSale('litres', m, r.unitPrice, set.vatRate, set.pricesIncludeVat)?.total ?? 0;
   }
 
   protected readonly missing = computed(() => {
@@ -166,6 +207,24 @@ export class ShiftPage {
     }
     this.run(this.shifts.close(s.id, v.countedCash, nullIfEmpty(v.notes), this.payload()), (closed) => {
       this.sheet.set(null);
+      this.justClosed.set(closed);
+      this.current.set(null);
+      this.toast.show(this.i18n.t('shift.closed'));
+    });
+  }
+
+  /** Close a shift-totals shift: meters, card machine total and counted cash in one step. */
+  protected closeTotals(s: Shift): void {
+    const notes = this.totalsForm.controls.notes;
+    if (this.live()?.needsNote && !notes.value.trim()) {
+      notes.setErrors({ required: true });
+      notes.markAsTouched();
+      return;
+    }
+    if (!readyToSubmit(this.totalsForm)) return;
+    const v = this.totalsForm.getRawValue();
+    this.run(this.shifts.close(s.id, Number(v.countedCash), nullIfEmpty(v.notes), this.payload(), Number(v.cardTotal)), (closed) => {
+      this.totalsForm.reset({ cardTotal: null, countedCash: null, notes: '' });
       this.justClosed.set(closed);
       this.current.set(null);
       this.toast.show(this.i18n.t('shift.closed'));

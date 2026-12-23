@@ -24,6 +24,7 @@ public interface IAppDbContext
     DbSet<InvoiceSequence> InvoiceSequences { get; }
     DbSet<Shift> Shifts { get; }
     DbSet<ShiftNozzleReading> ShiftNozzleReadings { get; }
+    DbSet<MeterSale> MeterSales { get; }
     DbSet<CashMovement> CashMovements { get; }
     DbSet<MaintenanceLog> MaintenanceLogs { get; }
     DbSet<TankDip> TankDips { get; }

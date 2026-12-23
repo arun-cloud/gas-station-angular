@@ -214,11 +214,18 @@ public sealed class SalesService(
         var done = invoices.Where(i => i.Status == InvoiceStatus.Completed).ToList();
         var lines = done.SelectMany(i => i.Lines).ToList();
 
-        var totals = new SalesTotalsDto(done.Count, lines.Sum(l => l.Quantity), done.Sum(i => i.NetTotal), done.Sum(i => i.VatTotal), done.Sum(i => i.GrandTotal));
-        var byFuel = lines.GroupBy(l => (l.FuelProductId, Code: l.FuelProduct?.Code ?? "", Sort: l.FuelProduct?.SortOrder ?? 0))
+        var meter = await MeterSalesQueries.LoadAsync(db, branchId, start, end, ct);
+
+        var totals = new SalesTotalsDto(done.Count, lines.Sum(l => l.Quantity) + meter.Lines.Sum(m => m.Quantity),
+            done.Sum(i => i.NetTotal) + meter.Lines.Sum(m => m.NetAmount), done.Sum(i => i.VatTotal) + meter.Lines.Sum(m => m.VatAmount),
+            done.Sum(i => i.GrandTotal) + meter.Lines.Sum(m => m.Total));
+        var byFuel = lines.Select(l => (l.FuelProductId, l.FuelProduct, l.Quantity, l.LineTotal))
+            .Concat(meter.Lines.Select(m => (m.FuelProductId, m.FuelProduct, m.Quantity, LineTotal: m.Total)))
+            .GroupBy(l => (l.FuelProductId, Code: l.FuelProduct?.Code ?? "", Sort: l.FuelProduct?.SortOrder ?? 0))
             .OrderBy(g => g.Key.Sort).ThenBy(g => g.Key.Code)
             .Select(g => new FuelTotalDto(g.Key.FuelProductId, g.Key.Code, g.Sum(l => l.Quantity), g.Sum(l => l.LineTotal))).ToList();
-        var byPayment = done.SelectMany(i => i.Payments).GroupBy(p => p.Method)
+        var byPayment = done.SelectMany(i => i.Payments).Select(p => (p.Method, p.Amount))
+            .Concat(meter.Payments.Select(p => (p.Method, p.Amount))).GroupBy(p => p.Method)
             .Select(g => new PaymentTotalDto(g.Key, g.Sum(p => p.Amount))).OrderByDescending(p => p.Amount).ToList();
         return new SalesSummaryDto(start, end, totals, byFuel, byPayment, invoices.Count - done.Count);
     }

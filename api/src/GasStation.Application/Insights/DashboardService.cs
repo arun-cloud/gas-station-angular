@@ -58,6 +58,8 @@ public sealed class DashboardService(
 
         var sales = await db.SaleInvoices.AsNoTracking().Include(i => i.Lines)
             .Where(i => branchIds.Contains(i.BranchId) && i.BusinessDay == today && i.Status != InvoiceStatus.Voided).ToListAsync(ct);
+        var meter = await db.MeterSales.AsNoTracking().Where(m => branchIds.Contains(m.BranchId) && m.BusinessDay == today)
+            .Select(m => new { m.BranchId, m.Total, m.Quantity }).ToListAsync(ct);
         var open = await db.Shifts.AsNoTracking().Where(s => branchIds.Contains(s.BranchId) && s.Status == ShiftStatus.Open).Select(s => s.BranchId).ToListAsync(ct);
         var low = await db.Tanks.AsNoTracking().Where(t => branchIds.Contains(t.BranchId) && t.IsActive && t.CurrentLevel <= t.MinLevel).Select(t => t.BranchId).ToListAsync(ct);
         var alerts = await db.Notifications.AsNoTracking().Where(n => branchIds.Contains(n.BranchId) && n.ResolvedAt == null).Select(n => n.BranchId).ToListAsync(ct);
@@ -68,8 +70,8 @@ public sealed class DashboardService(
 
         return branches.Select(b => new BranchOverviewDto(
             b.Id, b.Code, b.Name, b.NameAr,
-            sales.Where(s => s.BranchId == b.Id).Sum(s => s.GrandTotal),
-            sales.Where(s => s.BranchId == b.Id).Sum(s => s.Lines.Sum(l => l.Quantity)),
+            sales.Where(s => s.BranchId == b.Id).Sum(s => s.GrandTotal) + meter.Where(m => m.BranchId == b.Id).Sum(m => m.Total),
+            sales.Where(s => s.BranchId == b.Id).Sum(s => s.Lines.Sum(l => l.Quantity)) + meter.Where(m => m.BranchId == b.Id).Sum(m => m.Quantity),
             open.Contains(b.Id), low.Count(x => x == b.Id), alerts.Count(x => x == b.Id),
             owed.Where(o => o.BranchId == b.Id).Sum(o => o.Left),
             closes.Where(c => c.BranchId == b.Id).Select(c => (DateOnly?)c.BusinessDay).Max())).ToList();

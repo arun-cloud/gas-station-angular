@@ -57,6 +57,8 @@ public class BankEntry : AuditableEntity, IBranchScoped
     public Guid? SupplierPaymentId { get; set; }
     public Guid? ExpenseId { get; set; }
     public Guid? BranchTransferId { get; set; }
+    /// <summary>The shift whose card machine total this line is.</summary>
+    public Guid? ShiftId { get; set; }
     /// <summary>The safe movement on the other side of a deposit or withdrawal.</summary>
     public Guid? CashMovementId { get; set; }
 }

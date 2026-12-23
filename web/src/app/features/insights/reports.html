@@ -1,5 +1,6 @@
 @if (session.branch(); as branch) {
   <app-page-header [title]="'reports.title' | t" [subtitle]="i18n.localName(branch)">
+    <button type="button" class="btn btn--quiet" (click)="print()">{{ 'reports.print' | t }}</button>
     <button type="button" class="btn btn--quiet" [disabled]="!!rangeError()" (click)="exportCsv()">{{ 'reports.exportCsv' | t }}</button>
   </app-page-header>
 
@@ -28,6 +29,15 @@
       <p class="state-msg" role="alert">{{ err | t }}</p>
     } @else {
       @switch (tab()) {
+        @case ('daily') {
+          <app-state-view [status]="daily.status()" [error]="daily.error()" [empty]="false" [emptyText]="''" (retry)="daily.reload()">
+            @if (daily.value(); as r) {
+              <h2 class="print-only">{{ 'reports.daily' | t }}, {{ i18n.localName(branch) }}, <bdi>{{ r.from | d }}</bdi> – <bdi>{{ r.to | d }}</bdi></h2>
+              <app-daily-report [report]="r" [today]="today()" [currency]="currency()" />
+            }
+          </app-state-view>
+        }
+
         @case ('sales') {
           <app-state-view [status]="sales.status()" [error]="sales.error()" [empty]="salesEmpty()" [emptyText]="'reports.noSales' | t" (retry)="sales.reload()">
             @if (sales.value(); as r) {
@@ -103,7 +113,7 @@
                   </thead>
                   <tbody>
                     @for (d of r.days; track d.day) {
-                      @if (d.invoices) {
+                      @if (d.litres) {
                         <tr>
                           <td class="num" dir="ltr">{{ d.day | d }}</td>
                           <td class="end num">{{ d.invoices }}</td>

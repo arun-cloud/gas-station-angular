@@ -63,6 +63,8 @@ public sealed class BranchConfiguration : IEntityTypeConfiguration<Branch>
         b.Property(x => x.District).HasMaxLength(100);
         b.Property(x => x.PostalCode).HasMaxLength(5);
         b.Property(x => x.Phone).HasMaxLength(20);
+        b.Property(x => x.SalesEntry).HasConversion<string>().HasMaxLength(20)
+            .HasDefaultValue(SalesEntryMode.EverySale).HasSentinel(SalesEntryMode.EverySale);
         b.HasIndex(x => new { x.CompanyId, x.IsActive });
         b.HasOne(x => x.Company).WithMany(c => c.Branches).HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
     }

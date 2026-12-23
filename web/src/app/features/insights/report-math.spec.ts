@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, niceTicks, presetRange, rangeDays, toCsv } from './report-math';
+import { DailyReport, DailyRow } from '../../core/api/models';
+import { addDays, dailyCsv, dailyTotals, niceTicks, presetRange, rangeDays, toCsv } from './report-math';
 import { alertText } from './alert-text';
 
 describe('presetRange', () => {
@@ -34,5 +35,25 @@ describe('alertText', () => {
       .toEqual({ key: 'alert.cashShort', params: { shift: '3', day: '2026-12-08', amount: '25.50' } });
     expect(alertText({ kind: 'WetStockVariance', params: { tank: '1', fuel: 'G91', litres: '40', flag: 'Gain' } }).key).toBe('alert.wetGain');
     expect(alertText({ kind: 'CalibrationDue', params: { pump: '2', nozzle: '1', failed: '1' } }).key).toBe('alert.calFailed');
+  });
+});
+
+describe('daily report', () => {
+  const day = (d: string, sales: number, sold: number): DailyRow => ({
+    day: d, shiftOpen: false, litres: sold, sales, card: sales, cash: 0, cashVariance: 0, expenses: 5, supplierPayments: 0, other: 0,
+    safeOpening: 0, safeClosing: -5, bankOpening: 0, bankClosing: sales, fuels: [{ fuelProductId: 'a', opening: 100, received: 0, sold, adjusted: 0, closing: 100 - sold }],
+  });
+  const report: DailyReport = {
+    from: '2026-12-01', to: '2026-12-02', fuels: [{ id: 'a', code: 'GASOLINE_91', name: '91', nameAr: null, colorHex: '#2E7D32' }],
+    days: [day('2026-12-01', 20, 10), day('2026-12-02', 40, 20)],
+  };
+  it('adds the days up', () => {
+    expect(dailyTotals(report.days)).toEqual({ litres: 30, sales: 60, card: 60, cash: 0, expenses: 10, sold: { a: 30 } });
+  });
+  it('exports one line per day with stock columns per fuel', () => {
+    const lines = dailyCsv(report).trim().split('\r\n');
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain('gasoline_91_opening');
+    expect(lines[2]).toBe('2026-12-02,20,40,40,0,0,5,0,0,0,-5,0,40,100,0,20,0,80');
   });
 });

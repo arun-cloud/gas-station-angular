@@ -51,3 +51,12 @@ h2 { font-size: var(--step-1); }
 .meters { th, td { padding-inline: var(--s-3); } }
 .cell-in { min-inline-size: 7rem; max-inline-size: 8.5rem; }
 .cell-in--small { min-inline-size: 4rem; max-inline-size: 5rem; }
+
+/* Shift totals: meters, then money and the check side by side. */
+.cell--main .val { color: var(--canopy); font-size: clamp(2.2rem, 4vw, 3rem); }
+.step { margin-block-end: var(--s-5); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: var(--s-5); align-items: start; }
+.card { background: var(--lane); border: 1px solid var(--kerb); border-radius: var(--radius-panel); box-shadow: var(--shadow-card); padding: var(--s-5); }
+.money-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: var(--s-4); }
+.ledger--flat { border: 0; margin-block-start: var(--s-3); div { padding-inline: 0; } }
+.bad { color: var(--halt); font-weight: 600; }

@@ -1,3 +1,5 @@
+import { DailyReport, DailyRow } from '../../core/api/models';
+
 /** Date ranges and CSV export for the reports page. Pure functions, no Angular. */
 
 export type RangePreset = 'thisMonth' | 'lastMonth' | 'last30' | 'thisYear';
@@ -42,6 +44,30 @@ function cell(v: CsvCell): string {
   // A leading = + - @ would run as a formula in a spreadsheet; prefix text (not numbers) with a quote.
   const safe = typeof v === 'string' && /^[=+\-@]/.test(s) ? `'${s}` : s;
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+/** Column totals of the daily report. Fuel litres are keyed by fuel id. */
+export function dailyTotals(days: readonly DailyRow[]): { litres: number; sales: number; card: number; cash: number; expenses: number; sold: Record<string, number> } {
+  const t = { litres: 0, sales: 0, card: 0, cash: 0, expenses: 0, sold: {} as Record<string, number> };
+  for (const d of days) {
+    t.litres += d.litres; t.sales += d.sales; t.card += d.card; t.cash += d.cash; t.expenses += d.expenses;
+    for (const f of d.fuels) t.sold[f.fuelProductId] = (t.sold[f.fuelProductId] ?? 0) + f.sold;
+  }
+  return t;
+}
+
+/** One line per day with every figure of the opened rows. */
+export function dailyCsv(r: DailyReport): string {
+  const fuelHead = r.fuels.flatMap((f) => ['opening', 'received', 'sold', 'adjusted', 'closing'].map((c) => `${f.code.toLowerCase()}_${c}`));
+  const rows = r.days.map((d): CsvCell[] => [
+    d.day, d.litres, d.sales, d.card, d.cash, d.cashVariance, d.expenses, d.supplierPayments, d.other, d.safeOpening, d.safeClosing, d.bankOpening, d.bankClosing,
+    ...r.fuels.flatMap((f): CsvCell[] => {
+      const x = d.fuels.find((y) => y.fuelProductId === f.id);
+      return x ? [x.opening, x.received, x.sold, x.adjusted, x.closing] : ['', '', '', '', ''];
+    }),
+  ]);
+  return toCsv(['day', 'litres', 'sales', 'card', 'cash', 'cash_over_short', 'expenses', 'supplier_payments', 'other', 'safe_opening', 'safe_closing',
+    'bank_opening', 'bank_closing', ...fuelHead], rows);
 }
 
 /** Nice round ticks from zero for a column chart's value axis. */
