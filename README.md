@@ -1,95 +1,188 @@
 # Forecourt: gas station management
 
-Multi-branch gas station operations for Saudi Arabia: branches, pumps and tanks, sales, shifts, reconciliation,
-inventory, purchasing, reports and ZATCA e-invoicing (phase 1 and phase 2 Fatoora reporting and clearance). Arabic and English, right-to-left by default.
+Forecourt runs the daily work of one company's gas stations in Saudi Arabia: pumps and tanks, shifts, sales, cash and
+bank, fuel purchasing, reports and ZATCA e-invoicing. It works in Arabic (right to left, the default) and English.
 
 | Part | Stack |
 |------|-------|
-| `api/` | ASP.NET Core Web API (.NET 10 LTS), EF Core 10, SQL Server, ASP.NET Identity + JWT |
+| `api/` | ASP.NET Core Web API on .NET 10, EF Core 10, SQL Server, ASP.NET Identity with JWT |
 | `web/` | Angular 22 (standalone components, signals), SCSS, no UI kit |
-| Ops | Docker Compose (SQL Server, API, nginx serving the web app) |
+| Deployment | Docker Compose: SQL Server, the API, and nginx serving the web app |
 
-The functional reference is the earlier Next.js app (`arun-cloud/gas-station-master`). Loyverse is out of scope.
+## What it does
+
+| Area | Features |
+|------|----------|
+| Station | Tanks, pumps, nozzles, fuel prices with start times, calibration, fault log |
+| Shifts and sales | Pump readings and cash count per shift. Each branch enters sales one by one, or as shift totals from the pump meters |
+| Stock | Fuel deliveries, tank dips, book stock against measured stock, days left per tank, how much fuel to order |
+| Money | Cash office, bank book, expenses, transfers between branches with admin approval, day close |
+| Purchasing | Suppliers, purchase orders, supplier bills, one payment across several bills |
+| Reports | Daily, sales, fuel margin and VAT reports, dashboard, alerts, audit log |
+| Morning report | Yesterday's figures by email each morning, with a PDF, in Arabic or English |
+| E-invoicing | ZATCA phase 1, and phase 2 (Fatoora) reporting and clearance |
+
+### Roles
+
+| Role | Access |
+|------|--------|
+| Admin | Every branch, plus users, branches, the audit log and ZATCA onboarding |
+| Manager | Assigned branches, including money, purchasing, reports and day close |
+| Cashier | Assigned branches: shifts, sales, stock and station screens |
+
+People can register themselves. The account stays pending until an admin approves it and picks a role and branches.
+
+## Run it for development
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js](https://nodejs.org) 22.22.3 or later in
+the 22 line (or 24.15+), and SQL Server. To try it without SQL Server, see [the SQLite demo](#quick-demo-without-sql-server).
+
+### 1. API settings
+
+`api/src/GasStation.Api/appsettings.Development.json` has defaults for local use: the SQL Server instance
+`.\SQLEXPRESS` with Windows sign-in, and the first admin `admin@example.com` / `Admin@123`. If those suit you, skip to
+step 2. Otherwise override them with User Secrets, which stay outside the repo. In Visual Studio, right-click
+**GasStation.Api** and choose **Manage User Secrets**, or use a terminal:
+
+```bash
+cd api
+dotnet user-secrets set "ConnectionStrings:Default" "Server=<server>;Database=GasStation;User Id=<user>;Password=<password>;TrustServerCertificate=True" --project src/GasStation.Api
+dotnet user-secrets set "Seed:AdminEmail" "<email>" --project src/GasStation.Api
+dotnet user-secrets set "Seed:AdminPassword" "<at least 8 characters, with upper case, lower case and a digit>" --project src/GasStation.Api
+```
+
+### 2. Start the API
+
+In Visual Studio, open `api/GasStation.slnx`, set **GasStation.Api** as the startup project and run the **http**
+profile. Or from a terminal:
+
+```bash
+cd api
+dotnet run --project src/GasStation.Api --launch-profile http
+```
+
+The API listens on http://localhost:5277. On start it applies the database migrations and adds a company, a `MAIN`
+branch, the fuels, the system lists and the first admin if they are missing. The API reference is at
+http://localhost:5277/scalar/v1 (development only).
+
+### 3. Start the web app
+
+```bash
+cd web
+npm ci
+npm start
+```
+
+Open http://localhost:4200 and sign in as the admin. The development server forwards `/api` to the API.
+
+### Quick demo without SQL Server
+
+This runs the API on a SQLite file. Use it for demos only. Migrations don't apply to SQLite, so delete `demo.db` after
+an update that changes the database.
+
+```powershell
+# PowerShell
+cd api
+$env:Database__Provider = "Sqlite"
+$env:ConnectionStrings__Default = "Data Source=demo.db"
+dotnet run --project src/GasStation.Api --launch-profile http
+```
+
+```bash
+# bash
+cd api
+export Database__Provider=Sqlite
+export ConnectionStrings__Default="Data Source=demo.db"
+dotnet run --project src/GasStation.Api --launch-profile http
+```
 
 ## Run it with Docker
 
 ```bash
-cp .env.example .env        # then edit the values
-docker compose up --build
+cp .env.example .env        # then replace the example passwords and JWT_KEY
+docker compose up -d --build
 ```
 
-Open http://localhost:8080 and sign in with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`.
-The API applies migrations and seeds the company, a `MAIN` branch and the system lists on start.
-In Production the API refuses to start with a short or example `JWT_KEY` or an empty connection string.
-Deploying, backups, key rotation and health checks: [docs/OPERATIONS.md](docs/OPERATIONS.md).
-ZATCA phase 2 setup and onboarding: [docs/ZATCA-PHASE-2.md](docs/ZATCA-PHASE-2.md).
+Open http://localhost:8080 and sign in with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. The API won't start while
+`JWT_KEY` is the example value or shorter than 32 characters. SQL Server is reachable only from the API container.
 
-## Run it for development
+Before you put it on a server, read [docs/OPERATIONS.md](docs/OPERATIONS.md). It covers HTTPS, updates, backups and
+restore.
 
-Requirements: .NET 10 SDK, Node 22+, and SQL Server (local install or `docker compose up db`).
+## Configuration
 
-```bash
-# API (http://localhost:5277)
-cd api
-dotnet tool restore
-export ConnectionStrings__Default="Server=localhost,1433;Database=GasStation;User Id=sa;Password=<pwd>;TrustServerCertificate=True"
-export Jwt__Key="<at least 32 random characters>"
-export Seed__AdminEmail=admin@example.com Seed__AdminPassword=ChangeMe123
-dotnet run --project src/GasStation.Api --launch-profile http
+Docker reads `.env`; [.env.example](.env.example) lists every variable with a comment. For local development, put the
+same settings in User Secrets under the API names.
 
-# Web (http://localhost:4200, proxies /api to the API)
-cd web
-npm install
-npm start
-```
+| Purpose | `.env` | API setting |
+|---------|--------|-------------|
+| Database | `MSSQL_SA_PASSWORD`, `DB_NAME` | `ConnectionStrings:Default` |
+| Sign-in tokens | `JWT_KEY` | `Jwt:Key` |
+| First admin | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | `Seed:AdminEmail`, `Seed:AdminPassword` |
+| Address people open the app at | `CORS_ALLOWED_ORIGIN` | `Cors:AllowedOrigins`, `Email:AppUrl` |
+| Morning report email | `EMAIL_HOST` and the other `EMAIL_*` | `Email:*` |
+| ZATCA phase 2 | `ZATCA_PHASE2_ENABLED`, `ZATCA_ENVIRONMENT`, `ZATCA_KEY_ENCRYPTION_KEY` | `Zatca:*` |
 
-No SQL Server at hand? Add `Database__Provider=Sqlite` and `ConnectionStrings__Default="Data Source=demo.db"` to run the
-API on a throwaway SQLite file. That mode is for demos only; production uses SQL Server and migrations.
-
-## Database migrations
-
-```bash
-cd api
-dotnet ef migrations add <Name> -p src/GasStation.Infrastructure -o Persistence/Migrations
-dotnet ef database update -p src/GasStation.Infrastructure   # uses ConnectionStrings__Default
-dotnet ef migrations script --idempotent -p src/GasStation.Infrastructure -o migrate.sql   # for DBAs
-```
+- **Morning report:** no email is sent until the email account is set. The time, addresses and language are set per
+  branch in the app, under Settings, Automation.
+- **ZATCA phase 2:** it is off by default, and each branch must be onboarded first. Follow
+  [docs/ZATCA-PHASE-2.md](docs/ZATCA-PHASE-2.md).
 
 ## Tests
 
 ```bash
-cd api && dotnet test          # API integration tests (in-memory SQLite, no SQL Server needed)
-cd web && npx ng test --watch=false
-cd web && npx ng build         # strict TypeScript + template type checking
+scripts/check.sh all        # or: api, web
 ```
+
+This builds both parts, runs all tests and prints only failures; full logs go to `.logs/`. On Windows, run it in Git Bash.
+The API tests use in-memory SQLite, so they don't need SQL Server. To run the steps yourself:
+
+```bash
+cd api && dotnet test
+cd web && npx ng build && npx ng test --watch=false
+```
+
+## Database migrations
+
+The API applies migrations on start, both in development and in Docker. To add one after changing an entity:
+
+```bash
+cd api
+dotnet tool restore
+dotnet ef migrations add <Name> -p src/GasStation.Infrastructure -o Persistence/Migrations
+dotnet ef migrations script --idempotent -p src/GasStation.Infrastructure -o migrate.sql   # to review the SQL
+```
+
+`dotnet ef database update` reads the environment variable `ConnectionStrings__Default`, not User Secrets.
 
 ## Project layout
 
 ```
 api/
   src/GasStation.Domain          entities and enums, no dependencies
-  src/GasStation.Application     use cases: services, DTOs, FluentValidation validators
-  src/GasStation.Infrastructure  EF Core DbContext, migrations, Identity, JWT, seeding
-  src/GasStation.Api             controllers, auth policies, error handling, Program.cs
-  tests/GasStation.Tests         integration tests through the real HTTP pipeline
+  src/GasStation.Application     one folder per module: services, DTOs, validators
+  src/GasStation.Infrastructure  DbContext, migrations, Identity, seeding, ZATCA client, PDF and email
+  src/GasStation.Api             controllers, access policies, background jobs, Program.cs
+  tests/GasStation.Tests         integration tests through HTTP
 web/src/app/
-  core/       API client, auth, i18n (ar/en), session state
-  shared/ui/  page header, state views, side sheet, field errors, toast
-  layout/     app shell (navigation rail, branch switcher)
-  features/   one folder per screen area
-docs/
-  DESIGN.md      visual design system and why
-  DECISIONS.md   defaults chosen during the build
-  OPERATIONS.md  deploy, update, back up, restore, monitor
-  ZATCA-PHASE-2.md  Fatoora settings, secrets, onboarding, renewal
-  phases/        one write-up per build phase
+  core/                          API client, sign-in, translations (ar, en), session state
+  shared/ui/                     shared interface parts
+  layout/                        app shell: navigation and branch switcher
+  features/                      one folder per screen area
+docs/                            guides and design notes
+scripts/check.sh                 build and test runner
 ```
 
-## Conventions
+Coding conventions are in [CLAUDE.md](CLAUDE.md).
 
-- Every error is RFC 7807 problem JSON with a `code` and, for validation, an `errors` map per field.
-- Every business table has `CreatedAt`, `UpdatedAt`, `CreatedBy`, `UpdatedBy`, filled automatically.
-- Branch access: admins see every branch; managers and cashiers only branches assigned to them. Services call
-  `IBranchAccessService` before reading or writing branch data.
-- Money and quantities are `decimal` in C# and `decimal(18,3)` (or tighter) in SQL. Never floating point.
-- No secrets in the repo. Configuration comes from environment variables (see `.env.example`).
+## Documentation
+
+| Document | Contents |
+|----------|----------|
+| [PLAN.md](docs/PLAN.md) | Every module, its status and where its code is |
+| [OPERATIONS.md](docs/OPERATIONS.md) | Deploy, update, back up, restore, monitor |
+| [ZATCA-PHASE-2.md](docs/ZATCA-PHASE-2.md) | Fatoora settings, onboarding, certificate renewal |
+| [DECISIONS.md](docs/DECISIONS.md) | Choices made during the build, and why |
+| [DESIGN.md](docs/DESIGN.md) | Visual design |
+| [ACCESSIBILITY.md](docs/ACCESSIBILITY.md) | Accessibility checks |
+| [phases/](docs/phases) | How each module works: rules, database changes, API |
