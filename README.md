@@ -39,17 +39,28 @@ the 22 line (or 24.15+), and SQL Server. To try it without SQL Server, see [the 
 
 ### 1. API settings
 
-`api/src/GasStation.Api/appsettings.Development.json` has defaults for local use: the SQL Server instance
-`.\SQLEXPRESS` with Windows sign-in, and the first admin `admin@example.com` / `Admin@123`. If those suit you, skip to
-step 2. Otherwise override them with User Secrets, which stay outside the repo. In Visual Studio, right-click
-**GasStation.Api** and choose **Manage User Secrets**, or use a terminal:
+The API needs a token key and a first admin password. Keep them in User Secrets, which are stored outside the repo.
+In PowerShell, this makes a random key and saves both:
 
-```bash
+```powershell
 cd api
-dotnet user-secrets set "ConnectionStrings:Default" "Server=<server>;Database=GasStation;User Id=<user>;Password=<password>;TrustServerCertificate=True" --project src/GasStation.Api
-dotnet user-secrets set "Seed:AdminEmail" "<email>" --project src/GasStation.Api
-dotnet user-secrets set "Seed:AdminPassword" "<at least 8 characters, with upper case, lower case and a digit>" --project src/GasStation.Api
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+dotnet user-secrets set "Jwt:Key" ([Convert]::ToBase64String($b)) --project src/GasStation.Api
+dotnet user-secrets set "Seed:AdminPassword" "<password>" --project src/GasStation.Api
 ```
+
+In bash, use `"$(openssl rand -base64 48)"` as the key. The password needs at least 8 characters, with upper case, lower
+case and a digit. It is used only to create the first admin; it doesn't change an account that already exists.
+
+Two other defaults are in `api/src/GasStation.Api/appsettings.Development.json`: the first admin's email,
+`admin@example.com`, and the SQL Server instance `.\SQLEXPRESS` with Windows sign-in. To change them, set
+`Seed:AdminEmail` or `ConnectionStrings:Default` the same way:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:Default" "Server=<server>;Database=GasStation;User Id=<user>;Password=<password>;TrustServerCertificate=True" --project src/GasStation.Api
+```
+
+In Visual Studio you can edit the same values: right-click **GasStation.Api** and choose **Manage User Secrets**.
 
 ### 2. Start the API
 
@@ -77,8 +88,8 @@ Open http://localhost:4200 and sign in as the admin. The development server forw
 
 ### Quick demo without SQL Server
 
-This runs the API on a SQLite file. Use it for demos only. Migrations don't apply to SQLite, so delete `demo.db` after
-an update that changes the database.
+This runs the API on a SQLite file. Set the token key and admin password from step 1 first. Use it for demos only.
+Migrations don't apply to SQLite, so delete `demo.db` after an update that changes the database.
 
 ```powershell
 # PowerShell
