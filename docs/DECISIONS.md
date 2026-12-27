@@ -115,3 +115,4 @@ Each line can be changed later; the "why" says what to weigh if you do.
 | 108 | Fuel profit in the summary is an estimate | Sales without VAT less the average delivered cost of 90 days. Hidden when no priced delivery is known. |
 | 109 | PDFs are drawn with SkiaSharp and HarfBuzz | Both are MIT licensed and shape Arabic correctly. QuestPDF's free licence has a revenue limit. |
 | 110 | The email account is set on the server, not in the app | The password stays out of the database and the repo (`EMAIL_*`, or User Secrets locally). |
+| 111 | The client demo runs on MonsterASP.NET's free plan, with the API serving the Angular build | It is free without a card and has .NET 10 and SQL Server. `scripts/prepare-demo.ps1` copies the build to `wwwroot`; without it the API serves no pages, so Docker is unchanged (`docs/DEMO-HOSTING.md`). |

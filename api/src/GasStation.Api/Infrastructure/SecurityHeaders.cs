@@ -14,12 +14,14 @@ public static class SecurityHeaders
                 var h = ctx.Response.Headers;
                 h.XContentTypeOptions = "nosniff";
                 h.XFrameOptions = "DENY";
+                h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+                // Files of the web app set their own policy (WebAppHosting).
+                if (h.ContentSecurityPolicy.Count > 0) return Task.CompletedTask;
                 h["Referrer-Policy"] = "no-referrer";
                 // The Scalar API reference (Development only) is an HTML page with its own scripts and styles.
                 if (!ctx.Request.Path.StartsWithSegments("/scalar"))
                     h.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
                 h["Cross-Origin-Resource-Policy"] = "same-site";
-                h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
                 // Invoices, payroll-like cash figures and tokens must not sit in shared caches or the back-forward cache.
                 if (ctx.Request.Path.StartsWithSegments("/api")) h.CacheControl = "no-store";
                 h.Remove("Server");

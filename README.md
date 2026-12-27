@@ -192,6 +192,7 @@ Coding conventions are in [CLAUDE.md](CLAUDE.md).
 |----------|----------|
 | [PLAN.md](docs/PLAN.md) | Every module, its status and where its code is |
 | [OPERATIONS.md](docs/OPERATIONS.md) | Deploy, update, back up, restore, monitor |
+| [DEMO-HOSTING.md](docs/DEMO-HOSTING.md) | Put a client demo online on a free host |
 | [ZATCA-PHASE-2.md](docs/ZATCA-PHASE-2.md) | Fatoora settings, onboarding, certificate renewal |
 | [DECISIONS.md](docs/DECISIONS.md) | Choices made during the build, and why |
 | [DESIGN.md](docs/DESIGN.md) | Visual design |
