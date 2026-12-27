@@ -7,6 +7,19 @@
     <UserSecretsId>8b92a13e-ac78-4f9b-a391-3987c1c4e825</UserSecretsId>
   </PropertyGroup>
 
+  <!-- With the web app copied in (scripts/prepare-demo.ps1) this runs on a small shared host: use less memory. -->
+  <PropertyGroup Condition="Exists('wwwroot\index.html')">
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <!-- Native debug symbols (over 100 MB) are of no use on the server and slow the upload down. -->
+  <Target Name="DropNativeSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb' Or '%(Filename)%(Extension)' == 'libHarfBuzzSharp.pdb'" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />

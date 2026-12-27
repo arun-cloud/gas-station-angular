@@ -130,6 +130,9 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference(o => o.AddPreferredSecuritySchemes("Bearer"));
 }
 
+var hasWebApp = app.HasWebApp();
+if (hasWebApp) app.UseWebApp();
+
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -139,6 +142,7 @@ app.MapControllers();
 app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") });
 app.MapHealthChecks("/health");
+if (hasWebApp) app.MapWebApp();
 
 if (config.GetValue("Database:MigrateOnStartup", false) || config.GetValue("Database:SeedOnStartup", false))
 {

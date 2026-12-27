@@ -24,3 +24,9 @@ backups/
 
 # Quiet check logs
 .logs/
+
+# Web build copied in by scripts/prepare-demo.ps1
+api/src/GasStation.Api/wwwroot/
+*.pubxml
+*.pubxml.user
+*.publishSettings
